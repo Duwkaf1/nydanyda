@@ -115,9 +115,11 @@ summary { cursor: pointer; color: var(--text); }
 .poster-fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12px; flex-direction: column; padding: 20px; color: var(--subtle); font-size: 12px; text-align: center; }
 .poster-fallback svg { width: 35px; height: 35px; stroke-width: 1; }
 .card-info { position: relative; padding: 12px 0 0; }
-.card-info h3 { padding-right: 31px; margin: 0 0 5px; font-size: calc(14px * var(--text-scale)); line-height: 1.45; overflow-wrap: anywhere; }
+.card-info h3 { padding-right: 48px; margin: 0 0 5px; font-size: calc(14px * var(--text-scale)); line-height: 1.45; overflow-wrap: anywhere; }
 .card-info p { font-size: calc(11px * var(--text-scale)); }
-.favorite { position: absolute; top: 5px; right: -5px; min-width: 32px; min-height: 32px; width: 32px; height: 32px; padding: 7px; }
+.favorite { position:absolute; top:5px; right:3px; z-index:2; min-width:40px; min-height:40px; width:40px; height:40px; padding:9px; background:var(--surface-raised); border:1px solid var(--stroke-soft); color:var(--accent); pointer-events:auto; }
+.favorite:hover { color:var(--accent); border-color:var(--accent); }
+.favorite:focus-visible { outline-offset:0; }
 .favorite[aria-pressed="true"] { color: var(--accent); }
 .favorite[aria-pressed="true"] svg { fill: var(--accent-soft); }
 .poster-edit { display: inline-flex; align-items: center; gap: 5px; margin-top: 7px; min-height: 28px; padding: 2px 0; border: 0; background: transparent; color: var(--subtle); font-size: 11px; }
@@ -514,3 +516,10 @@ input.yoru-volume { flex:0 1 76px;width:76px;min-width:44px;margin:0 6px 0 -4px;
 /* Fullscreen fills the screen in cinema mode and in both video engines. */
 #video-host:fullscreen { width:100vw!important;height:100vh!important;max-height:none!important;aspect-ratio:auto;contain:none;border-radius:0; }
 #video-host:fullscreen video,#video-host:fullscreen > .video-js,#video-host:fullscreen iframe { width:100%;height:100%;max-height:none!important;aspect-ratio:auto;object-fit:contain; }
+
+/* Cast actions stay comfortably clickable at every text scale. */
+.cast-simple-actions { flex-wrap:wrap; flex-shrink:1; justify-content:flex-end; }
+.cast-simple-actions .quiet, .cast-view-label select, #retry-auto-cast, #retry-episode-cast, #cast-show-all { min-height:40px; border:1px solid var(--line); }
+.cast-copy:not(:disabled) { color:var(--accent); border-color:color-mix(in srgb,var(--accent) 45%,var(--line)); }
+.character-gender { font-size:12px; color:var(--text); margin:0 0 10px; }
+.cast-view-label { width:auto; flex-wrap:wrap; }
