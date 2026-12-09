@@ -42,7 +42,7 @@ export async function requestAnimeAutomatic(data,{fetcher=globalThis.fetch,signa
  if(!identity&&yummy)for(const name of yummy.other_titles||[]){identity=await resolveAnimeIdentity({...raw,name:{main:name}});if(identity)break;}
  // A provider can publish a verified MAL ID before the local AniDB crosswalk is updated.
  const fallbackMal=Number(raw.mal?.id);
- const directIdentity=!identity&&Number.isSafeInteger(fallbackMal)&&fallbackMal>0&&fallbackMal<100000000&&['anime-cast','anime-episode-cast'].includes(data.kind);
+ const directIdentity=!identity&&!((await crosswalk)?.entries?.[String(fallbackMal)])&&Number.isSafeInteger(fallbackMal)&&fallbackMal>0&&fallbackMal<100000000&&['anime-cast','anime-episode-cast'].includes(data.kind);
  if(directIdentity)identity={anidbId:100000000+fallbackMal,malId:fallbackMal,method:'verified-mal-only',episodeCount:null};
  const directNames=new Set([raw.name?.main,raw.name?.english,raw.name?.alternative,...(yummy?.other_titles||[])].filter(Boolean).map(normalized));
  const verifyDirect=title=>Object.values(title||{}).some(name=>name&&directNames.has(normalized(name)));
