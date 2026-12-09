@@ -76,7 +76,7 @@ export function catalogView({ $, node, state, onWatch, onFavorite, toast }) {
     try{
       const result=await api.list({...filters,page:targetPage,signal:listRequest.signal});if(serial!==listSerial)return;
       const previousLength=more?items.length:0;const known=new Set(more?items.map(item=>item.id):[]);const next=[...(more?items:[]),...result.items.filter(item=>!known.has(item.id)&&known.add(item.id))];
-      if(!await render(next,serial))return;items=next;page=targetPage;hasMore=result.hasMore&&(!more||next.length>previousLength);
+      if(!await render(next,serial))return;items=next;page=targetPage;hasMore=result.hasMore;
       $('#catalog-count').textContent=result.total===null?`Показано ${items.length}${hasMore?' · дальше — при прокрутке':' · все результаты'}`:`${new Intl.NumberFormat('ru').format(result.total)} ${query||genres.length||age?'найдено':'в каталоге'}`;
       if(!items.length)feedback('Пока ничего не нашлось','Попробуй другое название или убери часть фильтров.',false);
     }catch(error){if(serial===listSerial&&error.name!=='AbortError'){hasMore=false;if(!more){items=[];$('#catalog-grid').replaceChildren();}feedback('Не удалось открыть каталог',message(error));$('#catalog-count').textContent='';}}
@@ -110,14 +110,14 @@ export function catalogView({ $, node, state, onWatch, onFavorite, toast }) {
       const total=first.total??first.items.length;if(!total||!first.items.length){toast('Нет аниме с такими условиями. Попробуй другие фильтры.');return;}
       let index=Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296*total);const targetPage=Math.floor(index/24)+1;
       const result=targetPage===1?first:await api.list({...filters,page:targetPage,signal:randomRequest.signal});if(serial!==randomSerial)return;
-      let item=result.items[index%24];if(item?.id===lastRandomId&&result.items.length>1)item=result.items[(index%24+1)%result.items.length];
+      let item=result.items[index%24]||result.items[0]||first.items[0];if(item?.id===lastRandomId&&result.items.length>1)item=result.items[(index%24+1)%result.items.length];
       if(!item)throw new Error('Каталог изменился во время выбора. Попробуй ещё раз.');lastRandomId=item.id;await openRelease(item);
     }catch(error){if(serial===randomSerial&&error.name!=='AbortError')toast(message(error));}
     finally{if(serial===randomSerial){$('#catalog-random').disabled=false;$('#catalog-random').setAttribute('aria-busy','false');$('#catalog-random-label').textContent='Случайное аниме';}}
   };
   $('#close-release').onclick=()=>$('#release-dialog').close();
   $('#release-dialog').addEventListener('close',()=>{posterDialogOpening=false;$('#release-art').replaceChildren();queueMicrotask(resumePosters);releaseSerial++;releaseRequest?.abort();opening=false;readyTitle=null;if($('#release-dialog').returnValue==='search')return;if(opener?.checkVisibility?.())opener.focus({preventScroll:true});else if(!$('#player-section').hidden){$('#playing-title').tabIndex=-1;$('#playing-title').focus({preventScroll:true});}});
-  function favoriteState(){const favorite=readyTitle&&state.favorites.includes(readyTitle.id);$('#catalog-favorite').setAttribute('aria-label',favorite?'Убрать из избранного':'В избранное');$('#catalog-favorite').title=favorite?'Убрать из избранного':'В избранное';$('#catalog-favorite').classList.toggle('is-favorite',Boolean(favorite));}
+  function favoriteState(){const favorite=readyTitle&&state.favorites.includes(readyTitle.id);$('#catalog-favorite').setAttribute('aria-label',favorite?'Убрать из избранного':'В избранное');$('#catalog-favorite').title=favorite?'Убрать из избранного':'В избранное';$('#catalog-favorite').classList.toggle('is-favorite',Boolean(favorite));$('#catalog-favorite').setAttribute('aria-pressed',String(Boolean(favorite)));}
   function selection(){const progress=readyTitle&&progressFor(readyTitle);$('#catalog-play-label').textContent=progress&&progress.episodeId===$('#catalog-episode').value&&progress.time>0?'Продолжить':'Смотреть';}
   $('#catalog-episode').onchange=selection;
   function metadata(item){
@@ -142,7 +142,8 @@ export function catalogView({ $, node, state, onWatch, onFavorite, toast }) {
       $('#release-progress').textContent=progress?savedEpisode?`Ты остановился на серии ${savedEpisode.number} · ${Math.floor(progress.time/60)}:${String(Math.floor(progress.time%60)).padStart(2,'0')}`:'Прежняя серия сейчас недоступна у провайдера.':selected.episodes&&readyTitle.episodes.length<selected.episodes?`Сейчас доступно ${readyTitle.episodes.length} из ${selected.episodes} серий.`:'';
       $('#release-state').textContent='';$('#catalog-play').disabled=false;$('#catalog-favorite').disabled=false;opening=false;favoriteState();selection();
       if(autoPlay)await watch();
-    }catch(error){if(serial===releaseSerial&&error.name!=='AbortError'){$('#release-state').textContent=message(error);opening=false;const unavailable=/Серии ещё не вышли|ограничил просмотр/.test(error.message);$('#catalog-play-label').textContent=unavailable?'Пока недоступно':'Повторить';$('#catalog-play').disabled=unavailable;}}
+    }catch(error){if(serial===releaseSerial&&error.name!=='AbortError'){$('#release-state').textContent=message(error);opening=false;const unavailable=/Серии ещё не вышли|ограничил просмотр|нет опубликованного плеера/.test(error.message);
+      if(unavailable&&selected){const unavailableId=selected.id;items=items.filter(i=>i.id!==unavailableId);$('#catalog-grid').querySelector('[data-release-id="'+unavailableId+'"]')?.remove();}$('#catalog-play-label').textContent=unavailable?'Пока недоступно':'Повторить';$('#catalog-play').disabled=unavailable;}}
   }
   async function watch(){
     if(opening)return;
