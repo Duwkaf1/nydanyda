@@ -309,6 +309,17 @@ function changeView(next, focus = true) {
 for (const button of document.querySelectorAll('[data-view]')) { button.title = button.getAttribute('aria-label'); button.onclick = () => changeView(button.dataset.view); }
 $('#home-button').onclick = () => changeView('catalog');
 document.querySelector('.page-heading').append($('#return-player'));
+const drawers=document.querySelector('.player-more');
+const drawerToolbar=node('div',undefined,'drawer-toolbar');drawerToolbar.setAttribute('role','group');drawerToolbar.setAttribute('aria-label','Разделы просмотра');
+for(const [panel,label,graphic] of [[$('#episode-picker'),'Серии','list'],[$('#cast-panel'),'Персонажи','portrait'],[drawers.querySelector('.info-box'),'Discord','cinema']]){
+  if(!panel)continue;if(!panel.id)panel.id='discord-drawer';
+  const button=node('button',undefined,'quiet drawer-toggle');button.type='button';button.setAttribute('aria-controls',panel.id);button.append(icon(graphic),node('span',label));
+  const refresh=()=>{button.hidden=panel.hidden;button.setAttribute('aria-expanded',String(panel.open));};
+  button.onclick=()=>{panel.open=!panel.open;refresh();};panel.addEventListener('toggle',refresh);new MutationObserver(refresh).observe(panel,{attributes:true,attributeFilter:['hidden']});
+  drawerToolbar.append(button);refresh();
+}
+drawers.prepend(drawerToolbar);
+drawers.classList.add('drawer-toolbar-ready');
 $('#player-cast-settings').onclick=()=>{$('#player-settings-dialog').close();$('#open-cast-settings').click();};
 $('#browse-button').onclick = () => { changeView('catalog'); (mediaKind==='anime'?discovery:cinema).focus(); };
 $('#return-player').onclick = () => changeView('watch');
@@ -494,7 +505,7 @@ function startEpisode(title, episode, time, session = {}) {
   reveal($('#player-section'));
   $('#player-section').scrollIntoView({ behavior: motionEnabled() ? 'smooth' : 'instant', block: 'start' });
   if(episode.sources.length||title.catalog?.provider!=='yummyani')startSource();else status('Подключение…');
-  $('#cast-panel').hidden=Boolean(title.discovery);if(!title.discovery)casts?.episodeChanged();online?.load();refreshOnlineControls();
+  $('#cast-panel').hidden=Boolean(title.discovery);$('#player-cast-settings').hidden=Boolean(title.discovery);if(!title.discovery)casts?.episodeChanged();online?.load();refreshOnlineControls();
 }
 function restartSource(preferredSourceId = plan?.current?.id, quality = active?.quality) {
   if (!active) return;
