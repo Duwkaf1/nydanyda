@@ -20,6 +20,6 @@ export async function requestWink(data,{fetcher=globalThis.fetch,signal}={}){
  const normalized=value=>String(value).normalize('NFKC').toLowerCase().replace(/ё/g,'е');
  const words=normalized(needle).split(/\s+/).filter(Boolean);
  let items=rows.filter(x=>(!query||words.every(word=>normalized(x.title).includes(word)))&&(!yearSuffix||x.year===yearSuffix[1])&&(!data.yearFrom||Number(x.year)>=data.yearFrom)&&(!data.yearTo||Number(x.year)<=data.yearTo));
- if(query){const exact=item=>Number(normalized(item.title)===normalized(needle));items.sort((a,b)=>exact(b)-exact(a)||Number(b.year)-Number(a.year));}else if(data.order==='newest')items.sort((a,b)=>Number(b.year)-Number(a.year));
+ if(query){const exact=item=>Number(normalized(item.title)===normalized(needle));items.sort((a,b)=>exact(b)-exact(a)||Number(b.year)-Number(a.year));}else if(data.order==='newest')items.sort((a,b)=>Number(b.year)-Number(a.year));else if(data.order==='imdb')items.sort((a,b)=>(b.rating??-1)-(a.rating??-1));
  const offset=(data.page-1)*24;return {items:items.slice(offset,offset+24),hasMore:offset+24<items.length,total:items.length,provider:'wink',scope:'official-catalog'};
 }
