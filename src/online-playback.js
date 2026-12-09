@@ -103,7 +103,7 @@ export function onlinePlayback({$,node,active,video,persist,enter,refresh,status
   },1000);
   attachChrome();refresh();return true;
  }
- function availableMessage(values){return '';}
+ function availableMessage(values){return `Доступно: ${values.filter(p=>p.audioType==='dub').length} озвучек · ${values.filter(p=>p.audioType==='original').length} вариантов оригинала · ${values.filter(p=>p.subtitles).length} переводов с субтитрами.`;}
  async function fallback(){const owner=active();if(!owner?.title.catalog)return false;await load(true);if(active()!==owner)return false;if(current)return true;const candidate=players().filter(p=>p.audioType===owner.watching.audioMode).sort((a,b)=>(b.quality||0)-(a.quality||0))[0];if(!candidate)return false;owner.session.paused=false;return select(candidate.id,true);}
  function chooseKnown(value,values){
   const old=preferred?.titleId===value.title.id?values.find(p=>p.voice===preferred.voice&&p.player===preferred.player):null;
@@ -116,16 +116,16 @@ export function onlinePlayback({$,node,active,video,persist,enter,refresh,status
   const compatible=values=>values.filter(p=>desktop()||managedPlayer(p));
   if(!force&&value.episode.onlinePlayers?.length&&!value.episode.sources.length){const values=compatible(players());if(values.length){if(!current)chooseKnown(value,values);return true;}}
   const next=`${value.title.id}:${value.episode.id}`;
-  if(!force&&key===next&&(request||value.episode.onlinePlayers!==undefined)){if(!request&&!current)$('#online-status').textContent=availableMessage(players());return true;}
+  if(!force&&key===next&&(request||value.episode.onlinePlayers!==undefined)){if(!request&&!current){$('#online-status').classList.toggle('sr-only',players().length>0);$('#online-status').textContent=availableMessage(players());}return true;}
   request?.abort();request=new AbortController();key=next;const token=++serial,controller=request;
   $('#online-status').hidden=false;$('#online-status').textContent='';$('#retry-online').hidden=true;
   try{
    const result=await discoveryRequest({kind:'anime-options',provider:value.title.catalog.provider,releaseId:value.title.catalog.releaseId,number:value.episode.number},{signal:controller.signal});
    const owner=active();if(token!==serial||owner?.title.id!==value.title.id||owner?.episode.id!==value.episode.id)return;
-   const validated=compatible(onlinePlayerEntries(result.players)||[]);owner.episode.onlinePlayers=validated;persist();refresh();$('#online-status').textContent=validated.length?availableMessage(validated):result.message||'Подключить другие плееры этой серии пока не удалось.';$('#retry-online').hidden=validated.length>0;
+   const validated=compatible(onlinePlayerEntries(result.players)||[]);owner.episode.onlinePlayers=validated;persist();refresh();$('#online-status').classList.toggle('sr-only',validated.length>0);$('#online-status').textContent=validated.length?availableMessage(validated):result.message||'Подключить другие плееры этой серии пока не удалось.';$('#retry-online').hidden=validated.length>0;
    if(!pendingAudio&&!current&&(preferred?.titleId===owner.title.id||!owner.episode.sources.length))chooseKnown(owner,validated);
    return true;
-  }catch(error){if(token===serial&&!controller.signal.aborted){$('#online-status').textContent='Не удалось проверить другие плееры. Доступен повтор подключения.';$('#retry-online').hidden=false;}}
+  }catch(error){if(token===serial&&!controller.signal.aborted){$('#online-status').classList.remove('sr-only');$('#online-status').textContent='Не удалось проверить другие плееры. Доступен повтор подключения.';$('#retry-online').hidden=false;}}
   finally{if(token===serial)request=null;}
  }
  function chooseAudio(mode,requireSubtitles=false){
@@ -141,7 +141,7 @@ export function onlinePlayback({$,node,active,video,persist,enter,refresh,status
    const player=candidate();if(player){value.session.paused=wasPaused;select(player.id);return;}
    value.watching.audioMode=actualMode;$('#watch-audio-mode').value=actualMode;audioResolved(actualMode);refresh();$('#retry-online').hidden=false;
    const message=loaded?'Японскую дорожку подключить не удалось. Русская дорожка приостановлена. Можно повторить подбор.':'Не удалось проверить плееры. Текущая дорожка приостановлена; повтори подбор.';
-   status(message);$('#online-status').textContent=message;
+   status(message);$('#online-status').classList.remove('sr-only');$('#online-status').textContent=message;
   }).catch(()=>{if(active()===value&&intent===audioIntent){pendingAudio=null;$('#watch-audio-mode').value=actualMode;audioResolved(actualMode);status('Подбор японской дорожки не завершён. Доступен повтор.');$('#retry-online').hidden=false;}});
   return true;
  }
