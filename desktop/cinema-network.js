@@ -1,8 +1,10 @@
+import {requestWink} from './wink-network.js';
 import {matchesCinema} from '../src/cinema-filters.js';
 import {cinemaJSON,cinemaFailure} from './cinema-http.js';
 import {recentTVmaze} from './tvmaze-recent.js';
 import {cinemaArgs,cinemaURL,cinemaItem,cinemaContentAllowed} from '../src/cinema-provider.js';
 export async function requestCinema(data,{fetcher=globalThis.fetch,signal}={}){
+ if(data?.provider==='wink')return requestWink(data,{fetcher,signal});
  cinemaArgs(data);const timeout=AbortSignal.timeout(22000);const total=signal?AbortSignal.any([signal,timeout]):timeout;
  async function run(args,first){
   const deadline=first&&args.kind==='cinema-list'&&args.provider==='cinemeta'?AbortSignal.any([total,AbortSignal.timeout(8000)]):total;
