@@ -16,7 +16,7 @@ export function catalogView({ $, node, state, onWatch, onFavorite, toast }) {
   const message=error=>error?.name==='TimeoutError'?'Каталог долго не отвечает. Попробуй ещё раз.':navigator.onLine===false?'Нет соединения с интернетом. Сохранённая библиотека остаётся на устройстве.':String(error?.message||'Не удалось загрузить каталог.').replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '');
   function feedback(title,description,retry=true){$('#catalog-feedback').hidden=false;$('#catalog-feedback-title').textContent=title;$('#catalog-feedback-description').textContent=description;$('#catalog-retry').hidden=!retry;}
   const criteria=()=>({provider,query,sort,genres:[...genres],age});
-  function cancelRandom(){randomSerial++;randomRequest?.abort();$('#catalog-random').disabled=false;$('#catalog-random').setAttribute('aria-busy','false');$('#catalog-random-label').textContent='Случайное аниме';}
+  function cancelRandom(){randomSerial++;randomRequest?.abort();$('#catalog-random').disabled=false;$('#catalog-random').setAttribute('aria-busy','false');$('#catalog-random-label').textContent='Случайное';}
   function invalidate(){clearTimeout(searchTimer);listRequest?.abort();listSerial++;pending=true;hasMore=false;$('#catalog-more').hidden=true;$('#catalog-feedback').hidden=true;cancelRandom();}
   function poster(item,className){
     const holder=node('div',undefined,className);const placeholder=icon('image');
@@ -99,7 +99,7 @@ export function catalogView({ $, node, state, onWatch, onFavorite, toast }) {
     const oldHeight=panel.hidden?0:panel.getBoundingClientRect().height,oldOpacity=panel.hidden?0:Number(getComputedStyle(panel).opacity);
     filterAnimation?.cancel();button.setAttribute('aria-expanded',String(open));panel.inert=!open;
     if(open){panel.hidden=false;if(!genreOptions.length)loadGenres();}
-    if(!motion()&&document.body.classList.contains('less-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches){panel.hidden=!open;return;}
+    if(document.body.classList.contains('less-motion')||document.body.dataset.profile==='economy'||matchMedia('(prefers-reduced-motion: reduce)').matches){panel.hidden=!open;panel.style.overflow='';return;}
     panel.style.overflow='hidden';const target=open?panel.getBoundingClientRect().height:0;
     filterAnimation=panel.animate([{height:oldHeight+'px',opacity:oldOpacity,clipPath:'inset(0 0 0 0 round 14px)'},{height:target+'px',opacity:open?1:0,clipPath:'inset(0 0 0 0 round 14px)'}],{duration:open?340:260,easing:'cubic-bezier(.22,1,.36,1)',fill:'both'});
     const own=filterAnimation;own.finished.then(()=>{if(filterAnimation!==own)return;panel.hidden=!open;own.cancel();panel.style.overflow='';filterAnimation=null;}).catch(()=>{});
@@ -123,7 +123,7 @@ export function catalogView({ $, node, state, onWatch, onFavorite, toast }) {
       let item=result.items[index%result.items.length]||result.items[0]||first.items[0];if(catalogKey(item||{provider:'',id:0})===lastRandomId&&result.items.length>1)item=result.items[(index%24+1)%result.items.length];
       if(!item)throw new Error('Каталог изменился во время выбора. Попробуй ещё раз.');lastRandomId=catalogKey(item);await openRelease(item);
     }catch(error){if(serial===randomSerial&&error.name!=='AbortError')toast(message(error));}
-    finally{if(serial===randomSerial){$('#catalog-random').disabled=false;$('#catalog-random').setAttribute('aria-busy','false');$('#catalog-random-label').textContent='Случайное аниме';}}
+    finally{if(serial===randomSerial){$('#catalog-random').disabled=false;$('#catalog-random').setAttribute('aria-busy','false');$('#catalog-random-label').textContent='Случайное';}}
   };
   $('#close-release').onclick=()=>$('#release-dialog').close();
   $('#release-dialog').addEventListener('close',()=>{posterDialogOpening=false;$('#release-art').replaceChildren();queueMicrotask(resumePosters);releaseSerial++;releaseRequest?.abort();opening=false;readyTitle=null;if($('#release-dialog').returnValue==='search')return;if(opener?.checkVisibility?.())opener.focus({preventScroll:true});else if(!$('#player-section').hidden){$('#playing-title').tabIndex=-1;$('#playing-title').focus({preventScroll:true});}});
