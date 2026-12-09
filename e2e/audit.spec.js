@@ -129,7 +129,7 @@ test('mixed button sequences keep the library, settings, dialogs and player oper
     await page.locator(`input[name=theme][value=${['night','oled','nord','sakura','cream','custom'][iteration]}]`).check();
     await manualAdd(page);await page.locator('#choose-add-poster').click();await page.locator('#cancel-poster').click();await page.keyboard.press('Escape');
     await page.getByRole('button',{name:'Библиотека',exact:true}).click();await play(page);
-    if(iteration>0){if(!await page.locator('#episode-picker').evaluate(e=>e.open))await page.locator('#episode-picker > summary').click();await page.locator('#episode-list button').first().click();await expect(page.locator('#playback-status')).toContainText('воспроизведение');await page.locator('video').evaluate(v=>v.pause());}
+    if(iteration>0){if(!await page.locator('#episode-picker').evaluate(e=>e.open))await page.locator('.drawer-toggle[aria-controls="episode-picker"]').click();await page.locator('#episode-list button').first().click();await expect(page.locator('#playback-status')).toContainText('воспроизведение');await page.locator('video').evaluate(v=>v.pause());}
     await page.locator('#open-player-settings').click();await page.locator('#player-engine').selectOption(iteration%2?'videojs':'standard');await page.locator('#close-player-settings').click();
     await page.locator('video').evaluate(v=>{v.muted=!v.muted;});
     await page.locator('#next-button').click();await expect(page.locator('#playing-title')).toContainText('Серия 2');
