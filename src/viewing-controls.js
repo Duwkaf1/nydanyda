@@ -52,7 +52,7 @@ export function viewingControls({onDialogue=()=>{}, $, node, preferences, persis
   }
   function subtitles() {
     const external=online()?.current();const webTracks=(online()?.players()||[]).filter(p=>p.subtitles);
-    if(external){for(const selector of ['#subtitle-format','#subtitle-size','#subtitle-background','#subtitle-delay'])$(selector).disabled=true;$('#subtitle-selector').replaceChildren(...(external.subtitles?[]:[option('off','Перевод в плеере')]),...webTracks.map(p=>option(`online:${p.id}`,`${p.voice} · ${p.player}`)));if(!webTracks.length)$('#subtitle-selector').append(option('find-online-subs','Найти оригинал с субтитрами…'));$('#subtitle-selector').value=external.subtitles?`online:${external.id}`:'off';report(external.subtitles?`${external.voice} · оформление выбирается внутри плеера`:'Субтитры управляются выбранным плеером.');return;}
+    if(external){for(const selector of ['#subtitle-format','#subtitle-size','#subtitle-background','#subtitle-delay'])$(selector).disabled=true;$('#subtitle-selector').replaceChildren(...(external.subtitles?[]:[option('off','Перевод в плеере')]),...webTracks.map(p=>option(`online:${p.id}`,`${p.voice} · ${p.player}`)));if(!webTracks.length)$('#subtitle-selector').append(option('find-online-subs','Найти субтитры…'));$('#subtitle-selector').value=external.subtitles?`online:${external.id}`:'off';report('');return;}
     $('#subtitle-format').disabled=false;
     const choices = tracks(); const preferred = preferences.watching.subtitleVariant;
     const saved = preferences.watching.subtitleSelection; const value = active();
@@ -62,9 +62,9 @@ export function viewingControls({onDialogue=()=>{}, $, node, preferences, persis
     for(const player of webTracks)$('#subtitle-selector').append(option(`online:${player.id}`,`${player.voice} · ${player.player}${player.quality?` · до ${player.quality}p`:""}`));
     if(value?.title.catalog&&!webTracks.length)$('#subtitle-selector').append(option('find-online-subs','Найти оригинал с субтитрами…'));
     $('#subtitle-selector').value = chosen?.id || 'off'; selectTrack();
-    if (!controller && active()?.episode.webPlayers?.length) report('Перевод сайта выбирается в плеере источника внутри Yoru.');
+    if (!controller && active()?.episode.webPlayers?.length) report('');
     else if (!choices.length && active()?.watching.audioMode === 'original') report(value?.title.catalog?'Выбери «Найти оригинал с субтитрами», чтобы проверить другие плееры.':'Нет подходящего перевода. Добавь его в параметрах просмотра.');
-    else if (!controller) report('Субтитры выключены.');
+    else if (!controller) report('');
   }
   const changeSource = async event => {
     const value = event.target.value;if(value.startsWith('online:')){online()?.select(value.slice(7));$('#player-settings-dialog').close();return;}
