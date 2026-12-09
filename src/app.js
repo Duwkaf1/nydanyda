@@ -176,7 +176,7 @@ function persist(playbackOnly = false) {
   if (!writable) return false;
   try { if (playbackOnly) savePlaybackState(state); else saveState(state); return true; } catch { writable = false; toast('Не удалось сохранить изменения. Проверь свободное место и настройки хранения.'); return false; }
 }
-function status(message) { $('#playback-status').textContent = message; }
+function status(message) { const el=$('#playback-status');el.textContent=message;el.dataset.quiet=String(/ · (?:воспроизведение|пауза)$/.test(message)); }
 function recordProgress(force = false) {
   const external=online?.time();if(active&&Number.isFinite(external)&&(force||Date.now()-lastSave>3000)){lastSave=Date.now();state.progress[active.title.id]={episodeId:active.episode.id,time:external,updatedAt:Date.now()};persist(true);return;}
   if (!active || !video || !Number.isFinite(video.currentTime) || (!force && Date.now() - lastSave < 3000)) return;
@@ -561,8 +561,8 @@ async function startSource(retryDeadline) {
   };
   watchdog.start(); viewing?.attach(element);
   on('waiting', waiting); on('stalled', waiting);
-  on('playing', () => { loading.hide(); watchdog.start(); document.body.classList.add('is-playing'); status(''); });
-  on('pause', () => { loading.hide(); if (!element.error && !element.ended) { active.session.paused = true; watchdog.pause(); } document.body.classList.remove('is-playing'); if (!element.ended && element.readyState >= 1) status(''); recordProgress(true); });
+  on('playing', () => { loading.hide(); watchdog.start(); document.body.classList.add('is-playing'); status(`${source.voice} · ${source.quality}p · воспроизведение`); });
+  on('pause', () => { loading.hide(); if (!element.error && !element.ended) { active.session.paused = true; watchdog.pause(); } document.body.classList.remove('is-playing'); if (!element.ended && element.readyState >= 1) status(`${source.voice} · ${source.quality}p · пауза`); recordProgress(true); });
   on('play', () => { active.session.paused = false; waiting(); });
   on('volumechange', () => { if (initialized) { active.session.volume = element.volume; active.session.muted = element.muted; } });
   on('ratechange', () => { if (initialized) active.session.rate = element.playbackRate; });
