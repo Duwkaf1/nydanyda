@@ -44,7 +44,7 @@ body[data-profile="quality"] .catalog-card-open:hover img { transform: scale(1.0
 .release-content { padding-top: 10px; min-width: 0; }.release-content h2 { font-size: 26px; line-height: 1.3; padding-right: 12px; overflow-wrap: anywhere; }
 #release-english { margin-top: 8px; font-size: 12px; }.release-meta { color: var(--muted); font-size: 12px; margin: 16px 0 12px; }
 .release-genres { display: flex; flex-wrap: wrap; gap: 6px; }.release-genres span { padding: 3px 9px; border: 1px solid var(--line); border-radius: 99px; font-size: 11px; color: var(--muted); }
-.release-description { white-space: pre-line; font-size: 13px; line-height: 1.8; color: var(--muted); max-height: 175px; overflow-y: auto; margin: 18px 0; }
+.release-description { white-space: pre-line; font-size: 13px; line-height: 1.8; color: var(--muted); background:color-mix(in srgb,var(--surface) 80%,var(--app-bg)); padding:12px 14px; border-radius:var(--radius-control); max-height: 175px; overflow-y: auto; margin: 18px 0; }
 .release-voice { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--text); margin: 18px 0 12px; }
 #release-state { color: var(--muted); font-size: 12px; line-height: 1.6; }
 .release-actions { display: grid; grid-template-columns: minmax(80px,110px) minmax(110px,1fr) 42px; gap: 10px; align-items: end; margin-top: 20px; }
@@ -129,3 +129,7 @@ body[data-profile="quality"] #cinema-grid { transition:opacity 180ms ease; }#cin
 .cinema-direct-search { margin-top:20px;padding-top:18px;border-top:1px solid var(--line);max-width:440px;width:100%; }.cinema-direct-search label { display:grid;gap:6px;text-align:left;font-size:12px;color:var(--muted); }.cinema-direct-search select { width:100%; }.cinema-direct-search button { width:100%; }
 .cinema-filters{align-items:end;gap:14px}.cinema-filters select{min-width:140px;max-width:240px}.cinema-years{display:flex;gap:8px}.cinema-years input{width:100px;min-height:42px}.cinema-ratings,.catalog-rating{color:var(--accent);font-variant-numeric:tabular-nums}.catalog-rating{font-size:13px;margin:8px 0 0}.cinema-filters #cinema-status{flex-basis:100%}#ratings-key{max-width:320px;width:100%;margin:10px 0}#cinema-filter-hint{margin-bottom:6px}@media(max-width:540px){.cinema-filters label{width:100%}.cinema-filters select{max-width:none}.cinema-years{width:100%}.cinema-years input{width:100%}}
 .cinema-archive-preview img{object-fit:contain;background:#101213}.cinema-archive-preview::after{content:'Архивное превью';position:absolute;left:8px;bottom:8px;background:#151617df;color:#eee;padding:4px 8px;border-radius:6px;font-size:11px}
+
+#catalog-favorite, #cinema-favorite { min-width:40px; min-height:40px; border:1px solid var(--stroke-soft); background:var(--surface-raised); color:var(--accent); }
+#catalog-favorite:not(:disabled):hover, #cinema-favorite:not(:disabled):hover { border-color:var(--accent); color:var(--accent); }
+#catalog-favorite.is-favorite svg, #cinema-favorite.is-favorite svg, .favorite[aria-pressed="true"] svg { fill:var(--accent); }
