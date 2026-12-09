@@ -199,11 +199,11 @@ function updateOverview() {
   }
   if (recent) {
     const progress = state.progress[recent.id]; const ep = recent.episodes.find(e => e.id === progress.episodeId);
-    $('#hero-eyebrow').textContent = 'ТВОЯ ИСТОРИЯ ПРОДОЛЖАЕТСЯ';
+    $('#hero-eyebrow').textContent = '';
     $('#hero-title').textContent = recent.title;
-    $('#hero-description').textContent = `${recent.discovery?.media==='movie'?'Фильм':`Серия ${ep.number}`} · остановился на ${Math.floor(progress.time / 60)}:${String(Math.floor(progress.time % 60)).padStart(2, '0')}. `;
+    $('#hero-description').textContent = `${recent.discovery?.media==='movie'?'Фильм':`Серия ${ep.number}`} · ${Math.floor(progress.time / 60)}:${String(Math.floor(progress.time % 60)).padStart(2, '0')}. `;
     $('#hero-button-label').textContent = 'Продолжить просмотр';
-    $('#hero-caption').textContent = 'Прогресс сохранён на этом устройстве';
+    $('#hero-caption').textContent = '';
     $('#hero-button').onclick = () => openTitle(recent);
   } else { $('#hero-button-label').textContent = 'Открыть каталог'; $('#hero-button').onclick = () => { changeView('catalog'); (mediaKind==='anime'?discovery:cinema).focus(); }; }
 }
@@ -298,7 +298,7 @@ function changeView(next, focus = true) {
   $('#settings-view').hidden = view !== 'settings';
   $('.page-heading').hidden = view === 'watch';
   $('#return-player').hidden = !active || view === 'watch';
-  $('#browse-button').hidden = view === 'catalog';
+  $('#browse-button').hidden = true;
   if (active?.title.catalog||active?.title.discovery) $('#player-section').hidden = view !== 'watch';
   $('#hero').hidden = view !== 'library' || !preferences.interface.showHero || preferences.profile === 'economy';
   $('main').scrollTop = 0;
@@ -308,6 +308,8 @@ function changeView(next, focus = true) {
 }
 for (const button of document.querySelectorAll('[data-view]')) { button.title = button.getAttribute('aria-label'); button.onclick = () => changeView(button.dataset.view); }
 $('#home-button').onclick = () => changeView('catalog');
+document.querySelector('.page-heading').append($('#return-player'));
+$('#player-cast-settings').onclick=()=>{$('#player-settings-dialog').close();$('#open-cast-settings').click();};
 $('#browse-button').onclick = () => { changeView('catalog'); (mediaKind==='anime'?discovery:cinema).focus(); };
 $('#return-player').onclick = () => changeView('watch');
 $('#load-more').onclick = () => { visibleCount += pageSize(); renderLibrary(); };
