@@ -498,7 +498,7 @@ function episodeButtons() {
     }));
   }
   function changeSeason(){visible=title.episodes.filter(ep=>(ep.season||1)===Number(selector.value));page=Math.max(0,Math.floor(visible.findIndex(ep=>ep.id===current.id)/perPage));jump.value='';jump.max=String(Math.max(...visible.map(ep=>ep.number),1));draw();}
-  selector.onchange=changeSeason;jump.onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();const ep=visible.find(ep=>ep.number===Number(jump.value));if(ep){page=Math.floor(visible.indexOf(ep)/perPage);draw();list.querySelector('[aria-label="Серия '+ep.number+'"]')?.focus();}else toast('Такой серии нет.');};changeSeason();
+  selector.onchange=changeSeason;jump.onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();const ep=visible.find(ep=>ep.number===Number(jump.value));if(ep){page=Math.floor(visible.indexOf(ep)/perPage);draw();choose(ep);}else toast('Такой серии нет.');};changeSeason();
   $('#next-button').disabled = title.episodes.indexOf(current) === title.episodes.length - 1;
   $('#next-button').title=$('#next-button').disabled?'Последняя серия':'Следующая серия';
 }
