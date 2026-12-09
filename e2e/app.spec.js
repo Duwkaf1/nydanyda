@@ -397,6 +397,7 @@ test('changing mode does not restart or unpause the current video', async ({ pag
   await expect(page.locator('video')).toHaveJSProperty('paused', true);
   await expect(page.locator('#quality')).toHaveValue('1080');
   await expect(page.locator('#default-quality')).toHaveValue('1080');
+  await expect(page.locator('#player-section')).toBeHidden();await page.locator('#return-player').click();await expect(page.locator('#player-section')).toBeVisible();await expect(page.locator('video')).toHaveAttribute('data-original','yes');
   await page.getByRole('button', { name: 'Закрыть плеер', exact: true }).click();
   await page.getByRole('button', { name: 'Библиотека', exact: true }).click();
   await page.getByRole('button', { name: 'Смотреть: Проверка плеера', exact: true }).click();
@@ -431,7 +432,7 @@ test('custom colors and roundness apply live, persist and survive preset switchi
   await expect(page.locator('#custom-radius-value')).toHaveText('Округлая');
   expect(await page.locator('body').evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgb(20, 27, 40)');
   expect(await page.locator('.settings-card').first().evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgb(34, 46, 66)');
-  await expect(page.locator('#browse-button')).toHaveCSS('background-color', 'rgb(143, 199, 232)');
+  await expect(page.locator('#browse-button')).toBeHidden();await legacyLibrary(page);await expect(page.locator('.empty .primary')).toHaveCSS('background-color','rgb(143, 199, 232)');await page.getByRole('button',{name:'Настройки',exact:true}).click();
   await page.locator('input[name="theme"][value="cream"]').check();
   await expect(page.locator('#custom-theme-editor')).toBeHidden();
   await page.locator('input[name="theme"][value="custom"]').check();
