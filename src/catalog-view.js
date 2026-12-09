@@ -7,7 +7,7 @@ const searchText = value => String(value || '').toLocaleLowerCase('ru').replace(
 export function catalogView({ $, node, state, onWatch, onFavorite, toast }) {
   const api=createAnimeCatalog();let activated=false;let query='';let sort='popular';let page=1;let hasMore=false;let items=[];let searchTimer;let listRequest;let listSerial=0;let releaseRequest;let releaseSerial=0;let selected;let readyTitle;let opening=false;let opener;
   let provider='anilibria';let genres=[];let age='';let genreOptions=[];let genresRequest;let randomRequest;let randomSerial=0;let lastRandomId;let pending=false;
-  const hideTimers=new Map();const posterRequests=new Map();const waitingPosters=new Map();let postersPaused=false;let posterDialogOpening=false;
+  const unavailableReleases=new Set();const hideTimers=new Map();const posterRequests=new Map();const waitingPosters=new Map();let postersPaused=false;let posterDialogOpening=false;
   const posterObserver=new MutationObserver(()=>{for(const [holder,controller]of posterRequests)if(!holder.isConnected){controller.abort();posterRequests.delete(holder);}for(const holder of waitingPosters.keys())if(!holder.isConnected)waitingPosters.delete(holder);});posterObserver.observe($('#catalog-grid'),{childList:true,subtree:true});posterObserver.observe($('#release-art'),{childList:true,subtree:true});
   function resumePosters(){for(const [holder,run]of waitingPosters){if(!holder.isConnected)waitingPosters.delete(holder);else if(!postersPaused&&(!posterDialogOpening||holder.classList.contains('release-poster'))){waitingPosters.delete(holder);run();}}}
   function cancelPosters(backgroundOnly=false){for(const [holder,controller]of posterRequests)if(!backgroundOnly||holder.classList.contains('catalog-poster'))controller.abort();}
@@ -75,10 +75,10 @@ export function catalogView({ $, node, state, onWatch, onFavorite, toast }) {
     if(!more){if(!items.length)skeletons();$('#catalog-count').textContent='Ищем истории для тебя…';}
     try{
       const result=await api.list({...filters,page:targetPage,signal:listRequest.signal});if(serial!==listSerial)return;
-      const previousLength=more?items.length:0;const known=new Set(more?items.map(item=>item.id):[]);const next=[...(more?items:[]),...result.items.filter(item=>!known.has(item.id)&&known.add(item.id))];
+      const known=new Set(more?items.map(item=>item.id):[]);const next=[...(more?items:[]),...result.items.filter(item=>!unavailableReleases.has(item.provider+':'+item.id)&&!known.has(item.id)&&known.add(item.id))];
       if(!await render(next,serial))return;items=next;page=targetPage;hasMore=result.hasMore;
       $('#catalog-count').textContent=result.total===null?`Показано ${items.length}${hasMore?' · дальше — при прокрутке':' · все результаты'}`:`${new Intl.NumberFormat('ru').format(result.total)} ${query||genres.length||age?'найдено':'в каталоге'}`;
-      if(!items.length)feedback('Пока ничего не нашлось','Попробуй другое название или убери часть фильтров.',false);
+      if(!items.length&&!hasMore)feedback('Пока ничего не нашлось','Попробуй другое название или убери часть фильтров.',false);
     }catch(error){if(serial===listSerial&&error.name!=='AbortError'){hasMore=false;if(!more){items=[];$('#catalog-grid').replaceChildren();}feedback('Не удалось открыть каталог',message(error));$('#catalog-count').textContent='';}}
     finally{if(serial===listSerial){pending=false;$('#catalog-grid').setAttribute('aria-busy','false');$('#catalog-more').hidden=!hasMore;$('#catalog-more').disabled=false;requestAnimationFrame(()=>{const box=$('#catalog-more').getBoundingClientRect();const main=document.querySelector('main').getBoundingClientRect();if(observing&&hasMore&&!pending&&!$('#release-dialog').open&&box.top<main.bottom+600&&box.bottom>main.top)load(true);});}}
   }
@@ -143,7 +143,8 @@ export function catalogView({ $, node, state, onWatch, onFavorite, toast }) {
       $('#release-state').textContent='';$('#catalog-play').disabled=false;$('#catalog-favorite').disabled=false;opening=false;favoriteState();selection();
       if(autoPlay)await watch();
     }catch(error){if(serial===releaseSerial&&error.name!=='AbortError'){$('#release-state').textContent=message(error);opening=false;const unavailable=/Серии ещё не вышли|ограничил просмотр|нет опубликованного плеера/.test(error.message);
-      if(unavailable&&selected){const unavailableId=selected.id;items=items.filter(i=>i.id!==unavailableId);$('#catalog-grid').querySelector('[data-release-id="'+unavailableId+'"]')?.remove();}$('#catalog-play-label').textContent=unavailable?'Пока недоступно':'Повторить';$('#catalog-play').disabled=unavailable;}}
+      if(unavailable&&selected){const unavailableId=selected.id;unavailableReleases.add(selected.provider+':'+unavailableId);items=items.filter(i=>i.id!==unavailableId);$('#catalog-grid').querySelector('[data-release-id="'+unavailableId+'"]')?.remove();}$('#catalog-play-label').textContent=unavailable?'Пока недоступно':'Повторить';$('#catalog-play').disabled=unavailable;
+      if(unavailable){$('#catalog-episode').closest('label').hidden=true;$('#catalog-favorite').hidden=true;}}}
   }
   async function watch(){
     if(opening)return;
