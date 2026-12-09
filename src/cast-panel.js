@@ -1,3 +1,4 @@
+import {characterDialogue} from './cast-dialogue.js';
 import {copyCastImage} from './cast-export.js';
 import {genderLabel} from './anidb.js';
 import {discoveryRequest} from './discovery-transport.js';
@@ -9,7 +10,7 @@ import { icon } from './icons.js';
 import { characterDetailsEditor } from './character-details-editor.js';
 import {parseEpisodeAppearances} from './episode-cast.js';
 export function castPanel({ $, node, active, persist, toast }) {
-  let exportRows=[];let exporting=false;
+  let exportRows=[];let exporting=false;const dialogueByEpisode=new Map();const dialogueKey=v=>v.title.id+':'+v.episode.id;
   const exportButton=$('#copy-cast-image');
   exportButton.onclick=async()=>{
     if(exporting||!exportRows.length)return;
@@ -69,28 +70,32 @@ export function castPanel({ $, node, active, persist, toast }) {
     $('#cast-show-all').hidden=!perEpisode||Boolean(characters?.length)||Boolean(episodeRequest&&episodeKey===episodeContext());
     if(perEpisode&&characters===null&&episodeRequest&&episodeKey===episodeContext()){$('#cast-list').setAttribute('aria-busy','true');for(let i=0;i<4;i++)$('#cast-list').append(node('div',undefined,'cast-skeleton'));}
     $('#retry-episode-cast').hidden=!perEpisode||!value.title.catalog||!episodeMessages.has(episodeContext());
-    for (const character of [...(characters || [])].sort((a, b) => characterRole(a.role).rank - characterRole(b.role).rank)) {
+    const speech=perEpisode?characterDialogue(characters||[],dialogueByEpisode.get(dialogueKey(value))||new Map()):new Map();
+    let lastRank=-1,position=0;
+    for (const character of [...(characters || [])].sort((a,b)=>characterRole(a.role).rank-characterRole(b.role).rank||(speech.get(b.id)||0)-(speech.get(a.id)||0))) {
+      const classification=characterRole(character.role);
+      if(classification.rank!==lastRank){lastRank=classification.rank;const heading=node('h3',classification.group,'cast-group-heading');heading.dataset.rank=String(lastRank);$('#cast-list').append(heading);}
+      const cueCount=speech.get(character.id);
       const personal = details.attach(character, { titleId: value.title.id, releaseId: data.id, characterId: character.id });
       const card = node('article', undefined, 'cast-card'); const role = characterRole(character.role).label;
-      card.dataset.characterId = character.id;
+      card.dataset.characterId = character.id;card.dataset.role=String(classification.rank);card.style.setProperty('--cast-order',String(Math.min(position++,8)));
       const portrait = node('div', undefined, 'character-portrait'); const fallback = node('span', undefined, 'character-photo-fallback'); fallback.append(icon('portrait'), node('span', 'Фотографии пока нет')); portrait.append(fallback);
       const source = character.photo?.url || character.imageUrl;
-      exportRows.push({name:personal.name,gender:genderLabel(character.gender),role,imageUrl:source});
+      exportRows.push({name:personal.name,gender:genderLabel(character.gender),role:cueCount?role+' · '+cueCount+' репл.':role,imageUrl:source});
       if (source) {
         const image = node('img', undefined, 'character-photo'); image.alt = personal.name; image.loading = 'lazy'; image.decoding = 'async'; image.referrerPolicy = 'no-referrer';
         image.onload = () => { fallback.hidden = true; }; image.onerror = () => { image.remove(); fallback.lastElementChild.textContent = 'Фото недоступно'; };
         image.src = source; portrait.append(image);
       }
-      const edit = node('button', undefined, 'character-photo-edit icon-button'); edit.type = 'button'; edit.append(icon('image')); edit.setAttribute('aria-label', `Выбрать фото: ${personal.name}`); edit.title = 'Выбрать фотографию'; edit.onclick = () => photos.open(character, data.id); portrait.append(edit);
-      const body = node('div', undefined, 'character-body'); body.append(personal.heading, personal.note, node('p', role || 'Персонаж', 'character-role'), node('p', 'Пол: '+genderLabel(character.gender), 'character-gender'));
+      const edit = node('button', undefined, 'character-photo-edit icon-button'); edit.type = 'button'; edit.append(icon('image')); edit.setAttribute('aria-label', `Выбрать фото: ${personal.name}`); edit.title = 'Выбрать фотографию'; edit.onclick = () => photos.open(character, data.id); portrait.append(edit);if(classification.rank===0)portrait.append(node('span','Главный герой','cast-lead-label'));
+      const body = node('div', undefined, 'character-body'); body.append(personal.heading, personal.note, node('p', role, 'character-role'), node('p', 'Пол: '+genderLabel(character.gender), 'character-gender'));if(cueCount){const count=node('span',cueCount+' репл.','character-dialogue');count.title='Число подписанных реплик в загруженных субтитрах';body.append(count);}
       const actors = node('div', undefined, 'character-actors');
       for (const actor of character.actors) {
         const row = node('div', undefined, 'character-actor');
         if (actor.imageUrl) { const image = node('img'); image.alt = ''; image.loading = 'lazy'; image.decoding = 'async'; image.referrerPolicy = 'no-referrer'; image.onerror = () => image.remove(); image.src = actor.imageUrl; row.append(image); }
         row.append(node('span', actor.name)); actors.append(row);
       }
-      if (!character.actors.length) actors.append(node('span', 'Актёр озвучивания не указан', 'muted'));
-      body.append(actors);
+      if(character.actors.length)body.append(actors);
       card.append(portrait, body);
       $('#cast-list').append(card);
     }
@@ -245,5 +250,5 @@ export function castPanel({ $, node, active, persist, toast }) {
     if (!input.checkValidity()) return;
     try { localStorage.setItem('yoru.anidb.client', JSON.stringify({ client: $('#anidb-client').value.trim(), version: Number($('#anidb-client-version').value) })); } catch { toast('Не удалось сохранить параметры AniDB.'); }
   };
-  return { episodeChanged };
+  return { episodeChanged , setDialogue(owner,counts){if(active()!==owner)return;const k=dialogueKey(owner);if(dialogueByEpisode.size>=30)dialogueByEpisode.delete(dialogueByEpisode.keys().next().value);dialogueByEpisode.set(k,counts);if($('#cast-panel').open)render();}};
 }
