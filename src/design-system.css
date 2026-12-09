@@ -699,3 +699,6 @@ body:not(.less-motion):not([data-profile="economy"]) .primary:not(:disabled),bod
 #cast-context { font-weight:650; }
 #cast-list .cast-card:hover { border-color:color-mix(in srgb,var(--accent) 35%,transparent); }
 @media (max-width:650px){ .drawer-toolbar .drawer-toggle { padding:7px 10px; min-height:34px; } }
+
+body:has(#player-settings-dialog[open]) #video-host .yoru-controls { opacity:1;translate:0;pointer-events:none; }
+.player-more.drawer-toolbar-ready .cast-simple-heading { margin-top:2px; }
