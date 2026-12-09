@@ -16,15 +16,15 @@ export async function resolveAnimeIdentity(raw){
  const names=new Set(entry.names.map(normalized));if(![raw.name?.english,raw.name?.main,raw.name?.alternative].some(name=>name&&names.has(normalized(name))))return null;
  return {anidbId:entry.anidbId,malId,method:reviewedWinterPremiere?'exact-mal-reviewed-year-title':'exact-mal-year-title',episodeCount:entry.episodes};
 }
-async function cached(url,{fetcher,signal,html=false,ttl=120000}){
+async function cached(url,{fetcher,signal,html=false,ttl=120000,accept}){
  signal.throwIfAborted();const old=entries.get(url);if(old&&Date.now()-old.time<ttl)return old.value;
- const response=await fetcher(url,{credentials:'omit',redirect:'error',signal,headers:{Accept:html?'text/html':'application/json'}});if(!response.ok){const error=new Error(`HTTP ${response.status}`);error.status=response.status;throw error;}const text=await boundedText(response,3*1024*1024);const value=html?text:JSON.parse(text);const size=text.length*2;
+ const response=await fetcher(url,{credentials:'omit',redirect:'error',signal,headers:{Accept:accept||(html?'text/html':'application/json')}});if(!response.ok){const error=new Error(`HTTP ${response.status}`);error.status=response.status;throw error;}const text=await boundedText(response,3*1024*1024);const value=html?text:JSON.parse(text);const size=text.length*2;
  if(size<6*1024*1024){const prior=entries.get(url);if(prior){entries.delete(url);used-=prior.size;}while(entries.size&&(entries.size>=12||used+size>8*1024*1024)){const key=entries.keys().next().value;used-=entries.get(key).size;entries.delete(key);}entries.set(url,{value,size,time:Date.now()});used+=size;}
  return value;
 }
 export async function requestAnimeAutomatic(data,{fetcher=globalThis.fetch,signal}={}){
  if(!data||!['anime-options','anime-cast','anime-episodes','anime-episode-cast'].includes(data.kind)||data.provider!==undefined&&!['anilibria','yummyani'].includes(data.provider)||!Number.isSafeInteger(data.releaseId)||data.releaseId<1||['anime-options','anime-episode-cast'].includes(data.kind)&&(!Number.isFinite(data.number)||data.number<0||data.number>100000))throw new Error('Не удалось определить выбранное аниме и серию.');
- if(data.castSource!==undefined&&(data.kind!=='anime-cast'||data.castSource!=='jikan'))throw new Error('Неизвестный каталог персонажей.');
+ if(data.castSource!==undefined&&(data.kind!=='anime-cast'||!['jikan','xml'].includes(data.castSource)))throw new Error('Неизвестный каталог персонажей.');
  const total=signal?AbortSignal.any([signal,AbortSignal.timeout(data.kind==='anime-cast'?35000:18000)]):AbortSignal.timeout(data.kind==='anime-cast'?35000:18000);
  let raw,yummy;
  if(data.provider==='yummyani'){
@@ -52,6 +52,13 @@ export async function requestAnimeAutomatic(data,{fetcher=globalThis.fetch,signa
  }
  if(data.kind==='anime-cast'){
   if(!identity)throw new Error('Не удалось безопасно определить релиз AniDB. Чужих персонажей не подставляем.');
+  // Documented public archive of AniDB's original XML, no client credentials needed.
+  // Never accept a renderer-supplied URL and validate the anime identity again in the parser.
+  if(data.castSource==='xml'){
+   const xml=await cached(`https://animap.id/api/anidb/${identity.anidbId}/raw/xml`,{fetcher,signal:AbortSignal.any([total,AbortSignal.timeout(6000)]),html:true,accept:'application/xml',ttl:86400000});
+   if(typeof xml!=='string'||xml.length>2*1024*1024||/<!DOCTYPE|<!ENTITY/i.test(xml)||!/<anime\b/i.test(xml)||!/<character\s/i.test(xml))throw new Error('В архиве AniDB нет списка персонажей.');
+   return {id:identity.anidbId,xml,archive:true};
+  }
   const url=`https://anidb.net/anime/${identity.anidbId}`;const old=entries.get(url);if(data.castSource!=='jikan'&&old&&Date.now()-old.time<86400000)return {id:identity.anidbId,html:old.value};
   try{
    if(data.castSource==='jikan')throw new Error('Выбран резервный каталог');
