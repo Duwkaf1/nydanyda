@@ -1,4 +1,4 @@
-import {episodeReference} from '../src/episode-cast.js';
+import {episodeSource} from '../src/episode-cast.js';
 import {requestAniListCast} from './anilist-cast.js';
 import {readFile} from 'node:fs/promises';
 import {boundedText} from '../src/subtitles.js';
@@ -43,22 +43,23 @@ export async function requestAnimeAutomatic(data,{fetcher=globalThis.fetch,signa
  if(data.kind==='anime-episode-cast'){
   if(!identity)throw new Error('Не удалось подтвердить релиз для списка появлений.');
   if(identity.episodeCount===1&&data.number===1)return {id:identity.anidbId,number:1,singleRelease:true};
-  if(identity.malId!==34572||!Number.isInteger(data.number)||data.number<1||data.number>170)return {id:identity.anidbId,number:data.number,supported:false,message:'У подключённых каталогов нет подтверждённых появлений по сериям для этого релиза.'};
-  const sourceURL=episodeReference(data.number);const url=new URL('https://blackclover.fandom.com/api.php');for(const [key,value]of Object.entries({action:'parse',page:`Episode ${data.number}`,prop:'text',format:'json',formatversion:2}))url.searchParams.set(key,String(value));
+  const source=episodeSource(identity.malId,data.number);if(!source)return {id:identity.anidbId,number:data.number,supported:false,message:'У подключённых каталогов нет подтверждённых появлений по сериям для этого релиза.'};
+  const sourceURL=source.url;const url=new URL('/api.php',source.origin);for(const [key,value]of Object.entries({action:'parse',page:`Episode ${source.absolute}`,prop:'text',format:'json',formatversion:2}))url.searchParams.set(key,String(value));
   const raw=await cached(url.href,{fetcher,signal:AbortSignal.any([total,AbortSignal.timeout(8000)]),ttl:86400000});
   const title=raw.parse?.title?.replaceAll('_',' ').trim();const html=typeof raw.parse?.text==='string'?raw.parse.text:raw.parse?.text?.['*'];
-  if(title!==`Episode ${data.number}`||typeof html!=='string')throw new Error('Источник не подтвердил номер серии.');
-  return {id:identity.anidbId,malId:34572,number:data.number,sourceURL,html};
+  if(title!==`Episode ${source.absolute}`||typeof html!=='string')throw new Error('Источник не подтвердил номер серии.');
+  return {id:identity.anidbId,malId:identity.malId,number:data.number,sourceURL,html};
  }
  if(data.kind==='anime-cast'){
   if(!identity)throw new Error('Не удалось безопасно определить релиз AniDB. Чужих персонажей не подставляем.');
   // Documented public archive of AniDB's original XML, no client credentials needed.
   // Never accept a renderer-supplied URL and validate the anime identity again in the parser.
-  if(data.castSource==='xml'){
+  const archive=async()=>{
    const xml=await cached(`https://animap.id/api/anidb/${identity.anidbId}/raw/xml`,{fetcher,signal:AbortSignal.any([total,AbortSignal.timeout(6000)]),html:true,accept:'application/xml',ttl:86400000});
    if(typeof xml!=='string'||xml.length>2*1024*1024||/<!DOCTYPE|<!ENTITY/i.test(xml)||!/<anime\b/i.test(xml)||!/<character\s/i.test(xml))throw new Error('В архиве AniDB нет списка персонажей.');
-   return {id:identity.anidbId,xml,archive:true};
-  }
+   return {id:identity.anidbId,malId:identity.malId,xml,archive:true};
+  };
+  if(data.castSource==='xml')return archive();
   const url=`https://anidb.net/anime/${identity.anidbId}`;const old=entries.get(url);if(data.castSource!=='jikan'&&old&&Date.now()-old.time<86400000)return {id:identity.anidbId,html:old.value};
   try{
    if(data.castSource==='jikan')throw new Error('Выбран резервный каталог');
@@ -70,7 +71,8 @@ export async function requestAnimeAutomatic(data,{fetcher=globalThis.fetch,signa
    });aniDBQueue=task;
    const html=await task;if(!/id=["']characterlist["']/.test(html)){const bad=entries.get(url);if(bad){used-=bad.size;entries.delete(url);}const error=new Error('AniDB не вернул персонажей');error.status=429;throw error;}
    return {id:identity.anidbId,html};
-  }catch(error){total.throwIfAborted();if(error.status===429)aniDBUnavailableUntil=Date.now()+60000;}
+  }catch(error){total.throwIfAborted();if(error.status===429||error.status===403)aniDBUnavailableUntil=Date.now()+60000;}
+  if(data.castSource!=='jikan'){try{return await archive();}catch{total.throwIfAborted();}}
   try{
    const phase=AbortSignal.any([total,AbortSignal.timeout(8000)]);
    const detail=await cached(`https://api.jikan.moe/v4/anime/${identity.malId}/full`,{fetcher,signal:phase,ttl:86400000});
