@@ -58,17 +58,16 @@ export function mergeCatalogTitle(fresh, saved) {
 }
 export const catalogKey=item=>item.provider+':'+item.id;
 export function combineCatalogItems(items){
- const byIdentity=new Map();
+ const output=[],known=new Map();
  for(const item of items){
-  const key=item.malId?'mal:'+item.malId:'provider:'+catalogKey(item);
-  const old=byIdentity.get(key);
-  if(!old){byIdentity.set(key,item);continue;}
-  if(old.provider===item.provider)continue;
-  const preferred=old.provider==='anilibria'?old:item.provider==='anilibria'?item:old;
-  const alternate=preferred===old?item:old;
-  byIdentity.set(key,{...preferred,alternate:{...alternate,alternate:undefined}});
+  const key=catalogKey(item),same=known.get(key);
+  if(same!==undefined){const old=output[same];output[same]={...old,...item,alternate:item.alternate||old.alternate};continue;}
+  const at=item.malId&&item.year?output.findIndex(old=>old.provider!==item.provider&&old.malId===item.malId&&old.year===item.year&&!old.alternate):-1;
+  if(at<0){known.set(key,output.length);output.push(item);continue;}
+  const old=output[at],preferred=old.provider==='anilibria'?old:item,alternate=preferred===old?item:old;
+  output[at]={...preferred,alternate:{...alternate,alternate:undefined}};known.set(key,at);known.set(catalogKey(old),at);
  }
- return [...byIdentity.values()];
+ return output;
 }
 export function createAnimeCatalog({ transport, now = Date.now } = {}) {
   const cache = new Map(); let cacheBytes=0;
