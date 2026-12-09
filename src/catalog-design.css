@@ -189,3 +189,12 @@ body[data-profile="quality"] #cinema-grid { transition:opacity 180ms ease; }#cin
 #cinema-dialog #cinema-open{justify-content:center}
 @media(max-width:600px){.catalog-filter-heading{flex-direction:row;align-items:center}.catalog-age-label{width:auto}.cinema-tools{align-items:flex-start}.cinema-filters{flex-basis:100%}.cinema-filters label{width:auto;flex:1}.cinema-filters select{max-width:100%;width:100%}.cinema-filters button{min-width:85px}}
 @media(prefers-reduced-motion:reduce){.genre-chip,#catalog-filter-toggle svg{transition:none!important;transform:none!important}}
+
+/* Movie posters have a subtle loading surface rather than a blank card. */
+#cinema-grid .catalog-poster{position:relative;isolation:isolate}
+#cinema-grid .catalog-poster:not([data-loaded]):not(.missing)::before{content:'';position:absolute;inset:0;background:linear-gradient(110deg,var(--surface) 20%,var(--surface-raised) 48%,var(--surface) 76%);background-size:230% 100%;animation:film-poster-wait 1.8s linear infinite;z-index:-1}
+@keyframes film-poster-wait{from{background-position:200% 0}to{background-position:-100% 0}}
+#cinema-grid .catalog-poster img{opacity:0;transition:opacity 280ms ease,transform 420ms cubic-bezier(.16,1,.3,1)}
+#cinema-grid .catalog-poster[data-loaded] img{opacity:1}
+#cinema-grid .catalog-poster.missing{background:var(--surface-soft)}
+@media(prefers-reduced-motion:reduce){#cinema-grid .catalog-poster:not([data-loaded])::before{animation:none!important}#cinema-grid .catalog-poster img{transition:none!important}}
