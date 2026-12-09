@@ -1,9 +1,11 @@
+import {winkSlug,winkPage} from './wink-catalog.js';
 import {lordfilmCatalogURL,lordfilmPage} from './lordfilm.js';
 import {CINEMA_MIRRORS,cinemaMirrorURL,cinemaMirrorPage} from './cinema-mirrors.js';
-export const CINEMA_SERVICES={lordfilm:{name:'Lordfilm',kind:'catalog',hint:'Каталог и просмотр — в главном окне Yoru. Фильм, сезон и серию выбери на странице источника.'},...Object.fromEntries(Object.entries(CINEMA_MIRRORS).map(([id,info])=>[id,{name:info.name,kind:'player',hint:'Плеер откроется в Yoru по ID Кинопоиска. Сезон, серия, качество и перевод выбираются внутри плеера.'}])),youtube:{name:'YouTube',hint:'Поиск видео на YouTube. Полная версия может быть недоступна.'},kinopoisk:{name:'Кинопоиск',hint:'Может потребоваться подписка. Воспроизведение зависит от региона.'},rutube:{name:'Rutube',hint:'Поиск видео на Rutube. Доступность полной версии определяет сервис.'},vkvideo:{name:'VK Видео',hint:'Может потребоваться вход. Доступность видео определяет сервис.'}};
+export const CINEMA_SERVICES={wink:{name:'Wink',hint:'На Wink может потребоваться подписка.'},lordfilm:{name:'Lordfilm',kind:'catalog',hint:'Каталог и просмотр — в главном окне Yoru. Фильм, сезон и серию выбери на странице источника.'},...Object.fromEntries(Object.entries(CINEMA_MIRRORS).map(([id,info])=>[id,{name:info.name,kind:'player',hint:'Плеер откроется в Yoru по ID Кинопоиска. Сезон, серия, качество и перевод выбираются внутри плеера.'}])),youtube:{name:'YouTube',hint:'Поиск видео на YouTube. Полная версия может быть недоступна.'},kinopoisk:{name:'Кинопоиск',hint:'Может потребоваться подписка. Воспроизведение зависит от региона.'},rutube:{name:'Rutube',hint:'Поиск видео на Rutube. Доступность полной версии определяет сервис.'},vkvideo:{name:'VK Видео',hint:'Может потребоваться вход. Доступность видео определяет сервис.'}};
 export function cinemaServiceURL(service,item,episode){
  if(!Object.hasOwn(CINEMA_SERVICES,service)||typeof item?.title!=='string'||!item.title.trim()||item.title.length>160||!['movie','series'].includes(item.media))throw new Error('Не удалось открыть сервис.');
  if(episode&&(!Number.isInteger(episode.season)||episode.season<1||episode.season>100||!Number.isInteger(episode.number)||episode.number<1||episode.number>10000))throw new Error('Некорректная серия.');
+ if(service==='wink'){if(item.media!=='movie'||!winkSlug(item.winkId))throw new Error('Не удалось определить фильм Wink.');return 'https://wink.ru/movies/'+item.winkId;}
  if(service==='lordfilm')return lordfilmCatalogURL(item.media);
  if(Object.hasOwn(CINEMA_MIRRORS,service))return cinemaMirrorURL(service,item);
  const year=typeof item.year==='string'?item.year.match(/\d{4}/)?.[0]||'':'';
@@ -14,12 +16,14 @@ export function cinemaServiceURL(service,item,episode){
 }
 export function cinemaDiscovery(value){
  if(value===undefined)return undefined;
- if(!value||value.provider==='archive'&&value.media!=='movie'||value.provider==='tvmaze'&&value.media!=='series'||!['movie','series'].includes(value.media)||!['cinemeta','tvmaze','archive'].includes(value.provider)||typeof value.id!=='string'||value.id.length>180||!value.id)throw new Error('Некорректная карточка кино.');
+ if(!value||value.provider==='archive'&&value.media!=='movie'||value.provider==='tvmaze'&&value.media!=='series'||!['movie','series'].includes(value.media)||!['cinemeta','tvmaze','archive','wink'].includes(value.provider)||typeof value.id!=='string'||value.id.length>180||!value.id)throw new Error('Некорректная карточка кино.');
+ if(value.provider==='wink'&&(value.media!=='movie'||!winkSlug(value.id)))throw new Error('Некорректный фильм Wink.');
  if(value.provider==='cinemeta'&&!/^tt\d{7,10}$/.test(value.id)||value.provider==='tvmaze'&&!/^\d{1,9}$/.test(value.id)||value.provider==='archive'&&!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,179}$/.test(value.id))throw new Error('Некорректный идентификатор кино.');
  return {media:value.media,provider:value.provider,id:value.id};
 }
 export function cinemaWebURL(value){
  const url=new URL(value);if(url.protocol!=='https:'||url.username||url.password||url.port)throw new Error('Некорректная ссылка сервиса.');
+ if(winkPage(value))return url.href;
  if(lordfilmPage(value))return url.href;
  if(cinemaMirrorPage(value))return url.href;
  const allowed={'www.youtube.com':['/results','search_query'],'www.kinopoisk.ru':['/index.php','kp_query'],'rutube.ru':['/search/','query'],'vkvideo.ru':['/','q']};const rule=allowed[url.hostname];
