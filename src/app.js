@@ -470,17 +470,37 @@ function stopMedia() {
   $('#video-host').replaceChildren(); video = null;
 }
 function episodeButtons() {
-  $('#episode-list').replaceChildren();
-  for (const ep of active.title.episodes) {
-    const button = node('button', `${active.title.episodes.some(item => item.season) ? `С${ep.season || 1} · ` : ''}Серия ${ep.number}`, `quiet${ep.id === active.episode.id ? ' selected' : ''}`);
-    button.onclick = () => {
-      if (active.title.catalog && Date.now() - (catalogFreshness.get(active.title.id) || 0) > 300000) discovery.playSaved(active.title, { episodeId: ep.id });
-      else startEpisode(active.title, ep, 0, active.title.catalog ? { quality: bestCatalogQuality(ep, state.quality), audioMode: active.watching.audioMode } : {});
-    };
-    $('#episode-list').append(button);
+  const title=active.title,current=active.episode;
+  const seasons=[...new Set(title.episodes.map(ep=>ep.season||1))].sort((a,b)=>a-b);
+  const selector=$('#episode-season'),jump=$('#episode-jump'),rangeHost=$('#episode-ranges'),list=$('#episode-list');
+  selector.replaceChildren(...seasons.map(season=>{const o=node('option','Сезон '+season);o.value=String(season);return o;}));
+  selector.value=String(current.season||1);$('#episode-season-wrap').hidden=seasons.length<2;
+  const perPage=30;
+  let page=0,visible=[];
+  function choose(ep){
+    if(ep.id===active?.episode.id)return;
+    if (active.title.catalog && Date.now() - (catalogFreshness.get(active.title.id) || 0) > 300000) discovery.playSaved(active.title, { episodeId: ep.id });
+    else startEpisode(active.title, ep, 0, active.title.catalog ? { quality: bestCatalogQuality(ep, state.quality), audioMode: active.watching.audioMode } : {});
   }
-  $('#next-button').disabled = active.title.episodes.indexOf(active.episode) === active.title.episodes.length - 1;
-  $('#next-button').title=$('#next-button').disabled?(active.title.episodes.length===1?'У этого релиза одна серия':'Последняя доступная серия'):'Следующая серия';
+  function draw(){
+    const pages=Math.ceil(visible.length/perPage);
+    rangeHost.replaceChildren();
+    if(pages>1){
+      const nav=node('button','‹','quiet episode-page');nav.type='button';nav.disabled=page===0;nav.setAttribute('aria-label','Предыдущие серии');nav.onclick=()=>{page--;draw();};rangeHost.append(nav);
+      const select=node('select');select.setAttribute('aria-label','Диапазон серий');
+      for(let i=0;i<pages;i++){const o=node('option',visible[i*perPage].number+'–'+visible[Math.min(visible.length-1,(i+1)*perPage-1)].number);o.value=String(i);select.append(o);}select.value=String(page);select.onchange=()=>{page=Number(select.value);draw();};rangeHost.append(select);
+      const next=node('button','›','quiet episode-page');next.type='button';next.disabled=page===pages-1;next.setAttribute('aria-label','Следующие серии');next.onclick=()=>{page++;draw();};rangeHost.append(next);
+    }
+    list.replaceChildren(...visible.slice(page*perPage,(page+1)*perPage).map(ep=>{
+      const selected=ep.id===current.id;
+      const button=node('button',String(ep.number),'quiet episode-tile'+(selected?' selected':''));
+      button.type='button';button.setAttribute('aria-label','Серия '+ep.number);if(selected)button.setAttribute('aria-current','true');button.onclick=()=>choose(ep);return button;
+    }));
+  }
+  function changeSeason(){visible=title.episodes.filter(ep=>(ep.season||1)===Number(selector.value));page=Math.max(0,Math.floor(visible.findIndex(ep=>ep.id===current.id)/perPage));jump.value='';jump.max=String(Math.max(...visible.map(ep=>ep.number),1));draw();}
+  selector.onchange=changeSeason;jump.onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();const ep=visible.find(ep=>ep.number===Number(jump.value));if(ep){page=Math.floor(visible.indexOf(ep)/perPage);draw();list.querySelector('[aria-label="Серия '+ep.number+'"]')?.focus();}else toast('Такой серии нет.');};changeSeason();
+  $('#next-button').disabled = title.episodes.indexOf(current) === title.episodes.length - 1;
+  $('#next-button').title=$('#next-button').disabled?'Последняя серия':'Следующая серия';
 }
 function openTitle(title) {
   if(title.discovery){setMediaKind(title.discovery.media);cinema.playSaved(title);return;}
