@@ -736,3 +736,33 @@ body:has(#player-settings-dialog[open]) #video-host .yoru-controls { opacity:1;t
 #online-status:empty{display:none!important}
 @media(max-width:650px){#episode-list.episodes{grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:5px}#episode-list .episode-tile{height:32px;min-height:32px}.episode-jump-label{margin-left:0}}
 @media(prefers-reduced-motion:reduce){#episode-list .episode-tile,#player-settings-dialog .subtitle-appearance summary{transition:none!important}}
+
+/* Yoru refinement: quiet typography, continuation only when there is progress. */
+.page-heading{margin:12px 0 16px;gap:10px}
+.page-heading h1{font-size:calc(27px * var(--text-scale));letter-spacing:-.03em;line-height:1.25}
+.shelf-toolbar{justify-content:flex-end;margin:0 0 16px}
+.shelf-toolbar[hidden]{display:none!important}
+#result-count{position:absolute}
+#hero{min-height:0;grid-template-columns:minmax(0,1fr) 104px;margin-bottom:20px;border-radius:12px}
+#hero .hero-copy{padding:18px 22px}
+#hero h2{font-size:clamp(19px,2vw,26px);font-weight:650;text-wrap:pretty}
+#hero p:not(.eyebrow){margin:6px 0 12px}
+#hero .hero-art{padding:10px 12px 10px 0}
+#hero .hero-poster{height:118px;width:79px;transform:none;border:0;border-radius:7px;box-shadow:none}
+#hero .hero-moon{display:none}
+body[data-profile="quality"] #hero{box-shadow:none}
+.empty{min-height:220px;background:transparent;border:0;padding:24px}
+.empty-icon{width:42px;height:42px;margin-bottom:12px;border-radius:11px}
+.empty h2{font-size:17px;margin-bottom:5px}
+.empty p{margin-bottom:14px;line-height:1.5}
+.empty .primary{min-height:36px;border-radius:8px}
+.settings-card{border-radius:12px;padding:20px;margin-bottom:14px}
+.settings-card>h2,.settings-section-heading h2{font-size:18px}
+.performance-card .settings-section-heading{margin-bottom:12px}
+.performance-card .performance-current{min-height:0;margin:6px 0 12px;gap:4px}
+.performance-current strong{font-size:18px}
+.performance-current span{font-size:12px}
+.performance-card .performance-rail{margin-top:8px}
+#player-settings-dialog .advanced-player-field:first-child{display:grid}
+body:has(#quick-source:not(:disabled)):has(.source-select:not([hidden])) #player-settings-dialog .advanced-player-field:first-child{display:none}
+@media(max-width:650px){#hero{grid-template-columns:1fr}#hero .hero-art{display:none}#hero .hero-copy{padding:16px}.settings-card{padding:16px}.page-heading h1{font-size:24px}}
