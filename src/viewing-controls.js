@@ -5,7 +5,7 @@ import { languageName, subtitleKind } from './media-labels.js';
 import { subtitleCredit } from './subtitle-credit.js';
 import { validateSubtitleSelection } from './watching.js';
 
-export function viewingControls({ $, node, preferences, persist, savePreferences, toast, active, video, hls, currentSource, restart, online = () => null }) {
+export function viewingControls({onDialogue=()=>{}, $, node, preferences, persist, savePreferences, toast, active, video, hls, currentSource, restart, online = () => null }) {
   let controller; let detach = () => {};
   const option = (value, text) => { const element = node('option', text); element.value = value; return element; };
   $('#open-player-settings').onclick = () => $('#player-settings-dialog').showModal();
@@ -92,7 +92,7 @@ export function viewingControls({ $, node, preferences, persist, savePreferences
     preferences.watching.subtitleSelection = track && value ? validateSubtitleSelection({ titleId: value.title.id, episodeId: value.episode.id, trackId: track.id, sourceId: track.native || track.id.startsWith('hls:') ? currentSource()?.id || '' : '' }) : null;
   }
   function attach(element) {
-    controller?.dispose(); detach(); controller = new SubtitleController(element, report);
+    controller?.dispose(); detach(); const owner=active();controller = new SubtitleController(element, report,counts=>{if(active()===owner)onDialogue(owner,counts);});
     const update = () => subtitles(); element.textTracks.addEventListener('addtrack', update);
     detach = () => element.textTracks.removeEventListener('addtrack', update);
     sources(); subtitles();
