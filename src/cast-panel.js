@@ -1,3 +1,5 @@
+import {copyCastImage} from './cast-export.js';
+import {genderLabel} from './anidb.js';
 import {discoveryRequest} from './discovery-transport.js';
 import {parseAniDBPage,parseJikanCast,parseAniListCast} from './anime-online.js';
 import { parseAniDB, readCastCache, saveCastCache, castForEpisode, anidbPage, anidbReleaseId, characterRole } from './anidb.js';
@@ -7,6 +9,15 @@ import { icon } from './icons.js';
 import { characterDetailsEditor } from './character-details-editor.js';
 import {parseEpisodeAppearances} from './episode-cast.js';
 export function castPanel({ $, node, active, persist, toast }) {
+  let exportRows=[];let exporting=false;
+  const exportButton=$('#copy-cast-image');
+  exportButton.onclick=async()=>{
+    if(exporting||!exportRows.length)return;
+    exporting=true;exportButton.disabled=true;
+    try{const missing=await copyCastImage($('#cast-context').textContent,exportRows);toast(missing?'Каст скопирован. Недоступные фотографии отмечены.':'Каст скопирован в буфер обмена.');}
+    catch(error){toast(error.message||'Не удалось скопировать каст.');}
+    finally{exporting=false;exportButton.disabled=!exportRows.length;}
+  };
   let cache = readCastCache(); let serial = 0;let autoRequest,autoKey='',autoSequence=0,rateRetries=0,retryTimer;const autoMessages=new Map();
   let episodeRequest,episodeKey='',episodeSequence=0;const episodeMessages=new Map();
   const episodeContext=()=>`${active()?.title.id}:${id()}:${active()?.episode.number}`;
@@ -26,7 +37,7 @@ export function castPanel({ $, node, active, persist, toast }) {
   function save(data) { cache[data.id] = data; try { saveCastCache(cache); return true; } catch { toast('Каст показан до закрытия приложения: не удалось сохранить его на диске.'); return false; } }
   function render() {
     details.flush();
-    serial++; const value = active(); if (!value) return;
+    serial++; exportRows=[];exportButton.disabled=true;const value = active(); if (!value) return;
     const perEpisode = $('#cast-scope').value === 'episode';
     $('#cast-view').value=$('#cast-scope').value;
     $('#cast-context').textContent = `${value.title.title} · ${perEpisode?`Серия ${value.episode.number}`:$('#cast-season').selectedOptions[0]?.textContent || 'Весь релиз'}`;
@@ -47,7 +58,7 @@ export function castPanel({ $, node, active, persist, toast }) {
     const characters = perEpisode ? (single&&!manual?data.characters:castForEpisode(data, value.episode.number)) : data.characters;
     const appearances=data.automaticEpisodes?.[String(value.episode.number)];
     const source=appearances&&!manual?` · ${appearances.source||'Black Clover Wiki'}`:'';
-    $('#cast-status').textContent = perEpisode ? characters === null ? episodeMessages.get(episodeContext())||(value.title.catalog?(episodeRequest&&episodeKey===episodeContext()?'Загружаем подтверждённые появления в этой серии…':'Нет подтверждённых данных по этой серии.'):'Для этой серии данные ещё не отмечены.') : single&&!manual?`Одноэпизодный релиз · персонажей: ${characters.length}`:`Серия ${value.episode.number} · ${manual?'отмечено вручную':'найдено в каталоге'}: ${characters.length}${source}` : `${['MyAnimeList','AniList'].includes(data.source)?data.source+' · ':''}Весь релиз · персонажей: ${characters.length} · имена и заметки можно менять`;
+    $('#cast-status').textContent = perEpisode ? characters === null ? episodeMessages.get(episodeContext())||(value.title.catalog?(episodeRequest&&episodeKey===episodeContext()?'Загружаем подтверждённые появления в этой серии…':'Нет подтверждённых данных по этой серии.'):'Для этой серии данные ещё не отмечены.') : single&&!manual?`Одноэпизодный релиз · персонажей: ${characters.length}`:`Серия ${value.episode.number} · ${manual?'отмечено вручную':'подтверждённые появления'}: ${characters.length}${source}` : `${['MyAnimeList','AniList'].includes(data.source)?data.source+' · ':''}Весь релиз · персонажей: ${characters.length} · имена и заметки можно менять`;
     $('#cast-show-all').hidden=!perEpisode||Boolean(characters?.length);
     $('#retry-episode-cast').hidden=!perEpisode||!value.title.catalog||!episodeMessages.has(episodeContext());
     for (const character of [...(characters || [])].sort((a, b) => characterRole(a.role).rank - characterRole(b.role).rank)) {
@@ -56,13 +67,14 @@ export function castPanel({ $, node, active, persist, toast }) {
       card.dataset.characterId = character.id;
       const portrait = node('div', undefined, 'character-portrait'); const fallback = node('span', undefined, 'character-photo-fallback'); fallback.append(icon('portrait'), node('span', 'Фотографии пока нет')); portrait.append(fallback);
       const source = character.photo?.url || character.imageUrl;
+      exportRows.push({name:personal.name,gender:genderLabel(character.gender),role,imageUrl:source});
       if (source) {
         const image = node('img', undefined, 'character-photo'); image.alt = personal.name; image.loading = 'lazy'; image.decoding = 'async'; image.referrerPolicy = 'no-referrer';
         image.onload = () => { fallback.hidden = true; }; image.onerror = () => { image.remove(); fallback.lastElementChild.textContent = 'Фото недоступно'; };
         image.src = source; portrait.append(image);
       }
       const edit = node('button', undefined, 'character-photo-edit icon-button'); edit.type = 'button'; edit.append(icon('image')); edit.setAttribute('aria-label', `Выбрать фото: ${personal.name}`); edit.title = 'Выбрать фотографию'; edit.onclick = () => photos.open(character, data.id); portrait.append(edit);
-      const body = node('div', undefined, 'character-body'); body.append(personal.heading, personal.note, node('p', role || 'Персонаж', 'character-role'));
+      const body = node('div', undefined, 'character-body'); body.append(personal.heading, personal.note, node('p', role || 'Персонаж', 'character-role'), node('p', 'Пол: '+genderLabel(character.gender), 'character-gender'));
       const actors = node('div', undefined, 'character-actors');
       for (const actor of character.actors) {
         const row = node('div', undefined, 'character-actor');
@@ -74,7 +86,8 @@ export function castPanel({ $, node, active, persist, toast }) {
       card.append(portrait, body);
       $('#cast-list').append(card);
     }
-    const marked = data.manualEpisodes?.[String(value.episode.number)] || [];
+    exportButton.disabled=exporting||!exportRows.length;
+    const marked = data.manualEpisodes?.[String(value.episode.number)] || castForEpisode(data,value.episode.number)?.map(c=>c.id) || [];
     for (const character of data.characters) {
       const label = node('label'); const input = node('input'); input.type = 'checkbox'; input.value = character.id; input.checked = marked.includes(character.id);
       const name = details.name(character, { titleId: value.title.id, releaseId: data.id, characterId: character.id });
@@ -90,7 +103,7 @@ export function castPanel({ $, node, active, persist, toast }) {
   async function ensureEpisode(force=false){
     const value=active(),data=cache[id()];const key=episodeContext();
     if(!value?.title.catalog||!data||season()!==(value.episode.season||1))return;
-    if(!force&&(data.singleRelease||data.automaticEpisodes?.[String(value.episode.number)]&&Date.now()-data.automaticEpisodes[String(value.episode.number)].updatedAt<86400000||episodeKey===key&&(episodeRequest||episodeMessages.has(key))))return;
+    if(!force&&(data.singleRelease||data.characters.some(c=>c.episodeNumbers?.includes(value.episode.number))||data.automaticEpisodes?.[String(value.episode.number)]&&Date.now()-data.automaticEpisodes[String(value.episode.number)].updatedAt<86400000||episodeKey===key&&(episodeRequest||episodeMessages.has(key))))return;
     episodeRequest?.abort();const controller=new AbortController();episodeRequest=controller;episodeKey=key;const token=++episodeSequence;episodeMessages.delete(key);render();
     try{
       const result=await discoveryRequest({kind:'anime-episode-cast',provider:value.title.catalog.provider,releaseId:value.title.catalog.releaseId,number:value.episode.number},{signal:controller.signal});
@@ -105,18 +118,26 @@ export function castPanel({ $, node, active, persist, toast }) {
   }
   async function ensureAutomatic(force=false){
     const value=active();if(!value?.title.catalog){clearTimeout(retryTimer);autoRequest?.abort();autoSequence++;autoRequest=null;episodeRequest?.abort();episodeSequence++;episodeRequest=null;return;}const key=`${value.title.id}:${season()}`;
-    if(!force&&((autoKey===key&&autoRequest)||cache[id()]&&Date.now()-cache[id()].updatedAt<86400000))return;
+    if(season()!==(value.episode.season||1))return;
+    if(!force&&((autoKey===key&&autoRequest)||cache[id()]?.characters?.length&&Date.now()-cache[id()].updatedAt<86400000))return;
     clearTimeout(retryTimer);if(autoKey!==key)rateRetries=0;autoRequest?.abort();autoRequest=new AbortController();autoKey=key;const token=++autoSequence;const titleId=value.title.id;autoMessages.delete(titleId);$('#retry-auto-cast').hidden=true;
     try{
-      let result=await discoveryRequest({kind:'anime-cast',provider:value.title.catalog.provider,releaseId:value.title.catalog.releaseId},{signal:autoRequest.signal});if(token!==autoSequence||active()?.title.id!==titleId)return;
+      let result=await discoveryRequest({kind:'anime-cast',provider:value.title.catalog.provider,releaseId:value.title.catalog.releaseId},{signal:autoRequest.signal});if(token!==autoSequence||active()?.title.id!==titleId||autoKey!==key||season()!==(value.episode.season||1))return;
       const current=active();if(mapping()?.anidbId&&mapping().anidbId!==result.id)throw new Error('Для этого сезона сохранена собственная страница AniDB. Автоматически её не меняем.');
       const expectedId=result.id;let data;try{data=result.anilist?parseAniListCast(result.anilist,result.id):result.fallback?parseJikanCast(result.fallback,result.id):parseAniDBPage(result.html,result.id);}catch(error){
        if(result.fallback||result.anilist)throw error;
        result=await discoveryRequest({kind:'anime-cast',provider:value.title.catalog.provider,releaseId:value.title.catalog.releaseId,castSource:'jikan'},{signal:autoRequest.signal});
-       if(token!==autoSequence||active()?.title.id!==titleId)return;
+       if(token!==autoSequence||active()?.title.id!==titleId||autoKey!==key||season()!==(value.episode.season||1))return;
        if(result.id!==expectedId)throw new Error('Резервный каталог вернул другой релиз.');
        data=result.anilist?parseAniListCast(result.anilist,result.id):parseJikanCast(result.fallback,result.id);
-      }current.title.anidbId=result.id;save(mergeCastPhotos(data,cache[result.id]));persist();autoMessages.delete(titleId);render();ensureEpisode();
+      }// A configured AniDB HTTP client can provide gender and appearance lists directly.
+      if(window.kadr?.fetchAniDB&&$('#anidb-client').value.trim()&&(!data.characters.some(c=>c.episodeNumbers?.length)||data.source)){
+        try{const xml=await window.kadr.fetchAniDB({id:result.id,client:$('#anidb-client').value.trim(),version:Number($('#anidb-client-version').value)});const rich=parseAniDB(xml,result.id);if(rich.characters.length)data=rich;}catch{/* Keep the verified public catalog result. */}
+      }
+      if(token!==autoSequence||active()?.title.id!==titleId||autoKey!==key||season()!==(value.episode.season||1))return;
+      if(season()===1)current.title.anidbId=result.id;
+      else current.title.seasons=[...(current.title.seasons||[]).filter(s=>s.number!==season()),{...(mapping()||{}),number:season(),anidbId:result.id}];
+      save(mergeCastPhotos(data,cache[result.id]));persist();autoMessages.delete(titleId);render();ensureEpisode();
     }catch(error){if(token===autoSequence&&!autoRequest.signal.aborted&&active()?.title.id===titleId){autoMessages.set(titleId,(error.message||'Не удалось загрузить персонажей.').replace(/^Error invoking remote method '[^']+': (?:Error: )?/,''));render();if(/подождать перед следующей/.test(error.message)&&rateRetries++<1)retryTimer=setTimeout(()=>{if(active()?.title.id===titleId)ensureAutomatic(true);},5100);}}
     finally{if(token===autoSequence)autoRequest=null;}
   }
@@ -124,9 +145,9 @@ export function castPanel({ $, node, active, persist, toast }) {
   $('#cast-show-all').onclick=()=>{$('#cast-scope').value='season';render();};
   $('#retry-episode-cast').onclick=()=>ensureEpisode(true);
   $('#cast-view').onchange=()=>{$('#cast-scope').value=$('#cast-view').value;$('#cast-scope').onchange();};
-  $('#cast-season').onchange = () => { if (season() !== (active()?.episode.season || 1)) $('#cast-scope').value = 'season'; render(); }; $('#cast-scope').onchange = () => {
+  $('#cast-season').onchange = () => { if (season() !== (active()?.episode.season || 1)) $('#cast-scope').value = 'season'; render(); ensureAutomatic();ensureEpisode(); }; $('#cast-scope').onchange = () => {
     if ($('#cast-scope').value === 'episode') $('#cast-season').value = active()?.episode.season || 1;
-    render();ensureEpisode();
+    render();ensureAutomatic();ensureEpisode();
   };
   $('#bind-anidb').onclick = () => {
     try {
