@@ -15,7 +15,7 @@ export function catalogItem(raw) {
   if (!Number.isSafeInteger(raw?.id) || raw.id < 1 || typeof raw.name?.main !== 'string' || !raw.name.main.trim()) return null;
   const poster = catalogRelease(raw);
   const plain = value => typeof value === 'string' ? value.replace(/<br\s*\/?\s*>/gi, '\n').replace(/<[^>]*>/g, '').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').slice(0, 6000) : '';
-  return { provider:'anilibria',id: raw.id, title: raw.name.main.trim().slice(0,160), english: plain(raw.name.english).slice(0,160), posterUrl: poster?.posterUrl || '', year: Number.isInteger(raw.year) ? raw.year : null, type: plain(raw.type?.description).slice(0,30), description: plain(raw.description), genres: Array.isArray(raw.genres) ? raw.genres.slice(0,6).map(g=>plain(g.name)).filter(Boolean) : [], age: Object.hasOwn(CATALOG_AGES,raw.age_rating?.value) ? raw.age_rating.value : '', ageLabel: CATALOG_AGES[raw.age_rating?.value] || '', genreIds: Array.isArray(raw.genres) ? raw.genres.map(g=>g.id).filter(Number.isSafeInteger) : [], episodes: Number.isFinite(raw.episodes_total) ? raw.episodes_total : null, rating: Number.isFinite(raw.shikimori?.rating) ? raw.shikimori.rating : null, blocked: raw.is_blocked_by_geo === true || raw.is_blocked_by_copyrights === true, ongoing: raw.is_ongoing === true };
+  return { provider:'anilibria',id: raw.id,malId:Number(raw.mal?.id)||null, title: raw.name.main.trim().slice(0,160), english: plain(raw.name.english).slice(0,160), posterUrl: poster?.posterUrl || '', year: Number.isInteger(raw.year) ? raw.year : null, type: plain(raw.type?.description).slice(0,30), description: plain(raw.description), genres: Array.isArray(raw.genres) ? raw.genres.slice(0,6).map(g=>plain(g.name)).filter(Boolean) : [], age: Object.hasOwn(CATALOG_AGES,raw.age_rating?.value) ? raw.age_rating.value : '', ageLabel: CATALOG_AGES[raw.age_rating?.value] || '', genreIds: Array.isArray(raw.genres) ? raw.genres.map(g=>g.id).filter(Number.isSafeInteger) : [], episodes: Number.isFinite(raw.episodes_total) ? raw.episodes_total : null, rating: Number.isFinite(raw.shikimori?.rating) ? raw.shikimori.rating : null, blocked: raw.is_blocked_by_geo === true || raw.is_blocked_by_copyrights === true, ongoing: raw.is_ongoing === true };
 }
 export function catalogTitle(raw) {
   const item = catalogItem(raw); if (!item) throw new Error('Не удалось прочитать карточку аниме.');
@@ -56,6 +56,20 @@ export function mergeCatalogTitle(fresh, saved) {
   });
   return validateLibrary([{...fresh,...(saved.anidbId?{anidbId:saved.anidbId}:{}),...(saved.seasons?{seasons:saved.seasons}:{}),...(!saved.anilibriaId&&saved.posterUrl?{posterUrl:saved.posterUrl}:{}),episodes}])[0];
 }
+export const catalogKey=item=>item.provider+':'+item.id;
+export function combineCatalogItems(items){
+ const byIdentity=new Map();
+ for(const item of items){
+  const key=item.malId?'mal:'+item.malId:'provider:'+catalogKey(item);
+  const old=byIdentity.get(key);
+  if(!old){byIdentity.set(key,item);continue;}
+  if(old.provider===item.provider)continue;
+  const preferred=old.provider==='anilibria'?old:item.provider==='anilibria'?item:old;
+  const alternate=preferred===old?item:old;
+  byIdentity.set(key,{...preferred,alternate:{...alternate,alternate:undefined}});
+ }
+ return [...byIdentity.values()];
+}
 export function createAnimeCatalog({ transport, now = Date.now } = {}) {
   const cache = new Map(); let cacheBytes=0;
   let posterActive=0;const posterQueue=[];
@@ -91,7 +105,16 @@ export function createAnimeCatalog({ transport, now = Date.now } = {}) {
       if(!Array.isArray(raw))throw new Error('Не удалось загрузить жанры.');
       return raw.slice(0,100).filter(g=>Number.isSafeInteger(g?.id)&&g.id>0&&typeof g.name==='string').map(g=>({id:g.id,name:g.name.slice(0,60)})).sort((a,b)=>a.name.localeCompare(b.name,'ru'));
     },options);},
-    list({query='',page=1,sort='popular',genres=[],age='',provider='anilibria',...options}={}){
+    async list({query='',page=1,sort='popular',genres=[],age='',provider='anilibria',...options}={}){
+      if(provider==='combined'){
+        const tasks=[this.list({query,page,sort,genres,age,provider:'anilibria',...options})];
+        let yummyGenres=[];let includeYummy=!age;
+        if(genres.length&&includeYummy){try{const source=await this.genres({...options,provider:'anilibria'});const normalize=s=>s.toLowerCase().replace(/ё/g,'е').trim();yummyGenres=genres.map(id=>YUMMY_GENRES.find(g=>normalize(g.name)===normalize(source.find(x=>x.id===id)?.name||''))?.id).filter(Boolean);includeYummy=yummyGenres.length===genres.length;}catch{includeYummy=false;}}
+        if(includeYummy)tasks.push(this.list({query,page,sort,genres:yummyGenres,provider:'yummyani',...options}));
+        const settled=await Promise.allSettled(tasks);options.signal?.throwIfAborted();const results=settled.filter(x=>x.status==='fulfilled').map(x=>x.value);if(!results.length)throw settled[0].reason;
+        const interleaved=[];for(let i=0;i<24;i++)for(const r of results)if(r.items[i])interleaved.push(r.items[i]);
+        const items=combineCatalogItems(interleaved);if(sort==='newest')items.sort((a,b)=>(b.year||0)-(a.year||0));return {items,total:null,hasMore:results.some(r=>r.hasMore)};
+      }
       const filters=catalogFilters({genres,age});
       return load(`list:${provider}:${query.toLocaleLowerCase('ru')}:${page}:${sort}:${filters.genres.join(',')}:${age}`,{kind:'list',provider,query,page,sort,...filters},raw=>{
       if(provider==='yummyani'){if(!Array.isArray(raw?.response)||raw.warnings?.length)throw new Error('Не удалось применить условия поиска Yummyani.');return {items:raw.response.slice(0,24).filter(raw=>publishedAnime(raw,'yummyani')).map(yummyItem).filter(item=>item&&item.episodes!==0&&filters.genres.every(id=>item.genreIds.includes(id))&&(!age||item.age===age)),total:null,hasMore:raw.response.length>=24};}
