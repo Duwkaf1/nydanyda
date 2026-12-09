@@ -57,9 +57,10 @@ export function castPanel({ $, node, active, persist, toast }) {
     const single=data.singleRelease===true&&value.episode.number===1;
     const characters = perEpisode ? (single&&!manual?data.characters:castForEpisode(data, value.episode.number)) : data.characters;
     const appearances=data.automaticEpisodes?.[String(value.episode.number)];
-    const source=appearances&&!manual?` · ${appearances.source||'Black Clover Wiki'}`:'';
-    $('#cast-status').textContent = perEpisode ? characters === null ? episodeMessages.get(episodeContext())||(value.title.catalog?(episodeRequest&&episodeKey===episodeContext()?'Загружаем подтверждённые появления в этой серии…':'Нет подтверждённых данных по этой серии.'):'Для этой серии данные ещё не отмечены.') : single&&!manual?`Одноэпизодный релиз · персонажей: ${characters.length}`:`Серия ${value.episode.number} · ${manual?'отмечено вручную':'подтверждённые появления'}: ${characters.length}${source}` : `${['MyAnimeList','AniList','AniDB (архив animap)'].includes(data.source)?data.source+' · ':''}Весь релиз · персонажей: ${characters.length} · имена и заметки можно менять`;
+    const source=appearances&&!manual?` · ${appearances.source||'Wiki'}`:'';
+    $('#cast-status').textContent = perEpisode ? characters === null ? episodeMessages.get(episodeContext())||(value.title.catalog?(episodeRequest&&episodeKey===episodeContext()?'Загружаем состав серии…':'Состав серии пока неизвестен.'):'Состав серии пока неизвестен.') : single&&!manual?`Одноэпизодный релиз · персонажей: ${characters.length}`:`Серия ${value.episode.number} · ${manual?'отмечено вручную':'подтверждённые появления'}: ${characters.length}${source}` : `${['MyAnimeList','AniList','AniDB (архив animap)'].includes(data.source)?data.source+' · ':''}Весь релиз · ${characters.length}`;
     $('#cast-show-all').hidden=!perEpisode||Boolean(characters?.length);
+    if(perEpisode&&characters===null&&episodeRequest&&episodeKey===episodeContext())for(let i=0;i<4;i++)$('#cast-list').append(node('div',undefined,'cast-skeleton'));
     $('#retry-episode-cast').hidden=!perEpisode||!value.title.catalog||!episodeMessages.has(episodeContext());
     for (const character of [...(characters || [])].sort((a, b) => characterRole(a.role).rank - characterRole(b.role).rank)) {
       const personal = details.attach(character, { titleId: value.title.id, releaseId: data.id, characterId: character.id });
@@ -119,8 +120,8 @@ export function castPanel({ $, node, active, persist, toast }) {
   async function ensureAutomatic(force=false){
     const value=active();if(!value?.title.catalog){clearTimeout(retryTimer);autoRequest?.abort();autoSequence++;autoRequest=null;episodeRequest?.abort();episodeSequence++;episodeRequest=null;return;}const key=`${value.title.id}:${season()}`;
     if(season()!==(value.episode.season||1))return;
-    if(!force&&((autoKey===key&&autoRequest)||cache[id()]?.characters?.length&&Date.now()-cache[id()].updatedAt<86400000))return;
-    clearTimeout(retryTimer);if(autoKey!==key)rateRetries=0;autoRequest?.abort();const controller=new AbortController();autoRequest=controller;autoKey=key;const token=++autoSequence;const titleId=value.title.id;autoMessages.delete(titleId);$('#retry-auto-cast').hidden=true;
+    if(!force&&((autoKey===key&&autoRequest)||cache[id()]?.characters?.length&&cache[id()].castSchema===2&&Date.now()-cache[id()].updatedAt<86400000))return;
+    clearTimeout(retryTimer);if(autoKey!==key)rateRetries=0;autoRequest?.abort();const controller=new AbortController();autoRequest=controller;autoKey=key;const token=++autoSequence;const titleId=value.title.id;autoMessages.delete(titleId);$('#retry-auto-cast').hidden=true;render();
     try{
       const request={kind:'anime-cast',provider:value.title.catalog.provider,releaseId:value.title.catalog.releaseId};
       let result;
@@ -141,7 +142,8 @@ export function castPanel({ $, node, active, persist, toast }) {
       if(!stillCurrent())return;
       if(season()===1)current.title.anidbId=result.id;
       else current.title.seasons=[...(current.title.seasons||[]).filter(s=>s.number!==season()),{...(mapping()||{}),number:season(),anidbId:result.id}];
-      save(mergeCastPhotos(data,cache[result.id]));persist();autoMessages.delete(titleId);render();
+      data.castSchema=2; if(result.malId||result.anilist?.malId||result.fallback?.malId)data.malId=result.malId||result.anilist?.malId||result.fallback?.malId;
+      save(mergeCastPhotos(data,cache[result.id]));persist();autoMessages.delete(titleId);render();ensureEpisode();
       if(!data.characters.some(c=>c.episodeNumbers?.length)||data.characters.some(c=>!c.gender||c.gender==='unknown')){
         let rich;
         if(window.kadr?.fetchAniDB&&$('#anidb-client').value.trim()){
