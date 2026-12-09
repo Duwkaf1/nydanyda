@@ -4,7 +4,7 @@ import {cinemaMirrorPage} from '../src/cinema-mirrors.js';
 import {allowPlayerFullscreen} from './player-permissions.js';
 import {playerMedia} from './player-media.js';
 import {createPlayerProtection} from './player-protection.js';
-import { app, BrowserWindow, ipcMain, net, dialog, protocol, clipboard, nativeImage } from 'electron';
+import { app, BrowserWindow, ipcMain, net, dialog, protocol, clipboard, nativeImage, ClipboardItem } from 'electron';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { mkdirSync } from 'node:fs';
@@ -93,10 +93,10 @@ else {
         return image.resize({width:192}).toDataURL();
       }catch{return null;}
     });
-    ipcMain.handle('cast:clipboard',(event,value)=>{
+    ipcMain.handle('cast:clipboard',async(event,value)=>{
       trusted(event);if(typeof value!=='string'||value.length>45*1024*1024||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(value))throw new Error('Некорректное изображение каста.');
       const image=nativeImage.createFromDataURL(value);if(image.isEmpty())throw new Error('Не удалось создать изображение.');
-      clipboard.writeImage(image);return true;
+      await clipboard.write([new ClipboardItem({'image/png':new Blob([image.toPNG()],{type:'image/png'})})]);return true;
     });
     ipcMain.handle('anidb:open', (event, data) => {
       trusted(event);
