@@ -44,7 +44,7 @@ export function castPanel({ $, node, active, persist, toast }) {
     $('#cast-context').textContent = `${value.title.title} · ${perEpisode?`Серия ${value.episode.number}`:$('#cast-season').selectedOptions[0]?.textContent || 'Весь релиз'}`;
     $('#cast-settings-context').textContent = $('#cast-context').textContent;
     $('#cast-season-label').hidden = $('#cast-season').options.length < 2;
-    $('#anidb-id').value = id()&&id()<=100000000 ? anidbPage(id()) : ''; $('#cast-list').replaceChildren(); $('#cast-episode-editor').replaceChildren();
+    $('#anidb-open').disabled=!id()||id()>100000000;$('#anidb-id').value = id()&&id()<=100000000 ? anidbPage(id()) : ''; $('#cast-list').replaceChildren(); $('#cast-episode-editor').replaceChildren();
     const data = cache[id()]; const known = data && Array.isArray(data.characters) && Array.isArray(data.episodes);
     const episode = known ? data.episodes.find(item => item.number === String(value.episode.number)) : null;
     $('#anidb-episode').disabled = !episode?.id || season() !== (value.episode.season || 1);
@@ -63,7 +63,8 @@ export function castPanel({ $, node, active, persist, toast }) {
     $('#cast-list').setAttribute('aria-busy','false');
     const manual=Array.isArray(data.manualEpisodes?.[String(value.episode.number)]);
     const single=data.singleRelease===true&&value.episode.number===1;
-    const episodeCast=perEpisode?(single&&!manual?data.characters:castForEpisode(data,value.episode.number)):null;
+    const resolvedCast=perEpisode?(single&&!manual?data.characters:castForEpisode(data,value.episode.number)):null;
+    const episodeCast=!manual&&resolvedCast?.length===0?null:resolvedCast;
     const knownSpeech=perEpisode?characterDialogue(data.characters,dialogueByEpisode.get(dialogueKey(value))||new Map()):new Map();
     const speechCast=episodeCast===null&&knownSpeech.size?data.characters.filter(c=>knownSpeech.has(c.id)):null;
     const seasonFallback=perEpisode&&episodeCast===null&&!speechCast;
