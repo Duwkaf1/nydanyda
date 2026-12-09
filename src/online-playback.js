@@ -103,7 +103,7 @@ export function onlinePlayback({$,node,active,video,persist,enter,refresh,status
   },1000);
   attachChrome();refresh();return true;
  }
- function availableMessage(values){return `Доступно: ${values.filter(p=>p.audioType==='dub').length} озвучек · ${values.filter(p=>p.audioType==='original').length} вариантов оригинала · ${values.filter(p=>p.subtitles).length} переводов с субтитрами.`;}
+ function availableMessage(values){return '';}
  async function fallback(){const owner=active();if(!owner?.title.catalog)return false;await load(true);if(active()!==owner)return false;if(current)return true;const candidate=players().filter(p=>p.audioType===owner.watching.audioMode).sort((a,b)=>(b.quality||0)-(a.quality||0))[0];if(!candidate)return false;owner.session.paused=false;return select(candidate.id,true);}
  function chooseKnown(value,values){
   const old=preferred?.titleId===value.title.id?values.find(p=>p.voice===preferred.voice&&p.player===preferred.player):null;
@@ -118,7 +118,7 @@ export function onlinePlayback({$,node,active,video,persist,enter,refresh,status
   const next=`${value.title.id}:${value.episode.id}`;
   if(!force&&key===next&&(request||value.episode.onlinePlayers!==undefined)){if(!request&&!current)$('#online-status').textContent=availableMessage(players());return true;}
   request?.abort();request=new AbortController();key=next;const token=++serial,controller=request;
-  $('#online-status').hidden=false;$('#online-status').textContent='Подбираем источники…';$('#retry-online').hidden=true;
+  $('#online-status').hidden=false;$('#online-status').textContent='';$('#retry-online').hidden=true;
   try{
    const result=await discoveryRequest({kind:'anime-options',provider:value.title.catalog.provider,releaseId:value.title.catalog.releaseId,number:value.episode.number},{signal:controller.signal});
    const owner=active();if(token!==serial||owner?.title.id!==value.title.id||owner?.episode.id!==value.episode.id)return;
