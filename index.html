@@ -14,7 +14,7 @@
     <a class="skip-link" href="#content">Перейти к содержимому</a>
     <aside>
       <button class="brand" id="home-button" aria-label="Yoru — каталог"><span class="brand-icon" data-icon="moon"></span> yoru<span class="brand-dot" aria-hidden="true"></span></button>
-      <p class="eyebrow">ТВОЯ КОЛЛЕКЦИЯ</p>
+      
       <nav aria-label="Разделы">
         <button data-view="catalog" class="nav active" aria-current="page" aria-label="Каталог"><span data-icon="search"></span><span>Каталог</span></button>
         <button data-view="library" class="nav" aria-label="Библиотека"><span data-icon="library"></span><span>Библиотека</span><span id="library-count" class="nav-count">0</span></button>
@@ -49,14 +49,14 @@
         </div>
         <div id="settings-basic" role="tabpanel" aria-labelledby="settings-basic-tab">
           <section id="performance-settings" class="settings-card performance-card" aria-labelledby="performance-title">
-            <div class="settings-section-heading"><span class="settings-orb" data-icon="balance"></span><div><h2 id="performance-title">Как будет работать Yoru</h2><p class="settings-description">Один ползунок — приложение подстроится под твой компьютер.</p></div></div>
+            <div class="settings-section-heading"><span class="settings-orb" data-icon="balance"></span><div><h2 id="performance-title">Производительность</h2><p class="settings-description">Баланс скорости и качества.</p></div></div>
             <div class="performance-current"><strong id="performance-name">Качество</strong><span id="performance-description">Чёткое видео, красивые обложки и мягкие анимации.</span></div>
             <label class="sr-only" for="performance-level">Режим работы приложения</label>
             <div id="performance-rail" class="performance-rail"><div class="performance-track" aria-hidden="true"><span class="performance-fill"></span><span class="performance-thumb"></span></div><input id="performance-level" class="performance-slider" type="range" min="0" max="2" step="0.001" value="2" aria-describedby="performance-description performance-note"></div>
             <div class="performance-stops" aria-hidden="true"><span>Производительность</span><span>Баланс</span><span>Качество</span></div>
             <p id="performance-note" class="settings-hint">Оформление меняется сразу. Выбранное видео и озвучка сохраняются.</p>
           </section>
-        <section id="appearance-settings" class="settings-card" aria-labelledby="appearance-title"><h2 id="appearance-title">Оформление</h2><p class="settings-description">Пять готовых настроений и твоя собственная палитра. Изменения видны сразу.</p><div class="theme-grid">
+        <section id="appearance-settings" class="settings-card" aria-labelledby="appearance-title"><h2 id="appearance-title">Оформление</h2><p class="settings-description">Выбери тему или свои цвета.</p><div class="theme-grid">
           <label class="theme-choice"><input type="radio" name="theme" value="night"><span class="theme-preview preview-night"><span></span><span></span><span></span></span><span class="choice-title">Тёплая ночь</span><span class="choice-description">Графит и мягкий янтарь</span></label>
           <label class="theme-choice"><input type="radio" name="theme" value="oled"><span class="theme-preview preview-oled"><span></span><span></span><span></span></span><span class="choice-title">OLED</span><span class="choice-description">Чёрный фон, минимум света</span></label>
           <label class="theme-choice"><input type="radio" name="theme" value="nord"><span class="theme-preview preview-nord"><span></span><span></span><span></span></span><span class="choice-title">Север</span><span class="choice-description">Сумерки и голубой лёд</span></label>
@@ -77,7 +77,7 @@
             <div class="radius-heading"><label for="custom-radius">Форма кнопок и карточек</label><output id="custom-radius-value" for="custom-radius">Мягкая</output></div>
             <div class="radius-control"><span>Сдержаннее</span><input id="custom-radius" type="range" min="12" max="36" step="1" aria-describedby="radius-help"><span>Округлее</span></div>
             <div class="radius-preview-actions"><p id="radius-help">Наведи на ползунок или измени форму, чтобы увидеть пример.</p><button id="radius-preview-toggle" type="button" class="quiet" aria-controls="radius-preview" aria-expanded="false" hidden>Показать пример</button></div>
-            <div id="radius-preview" class="radius-preview" role="region" aria-label="Пример скругления" hidden><div class="radius-sample-card"><span data-icon="moon"></span><strong>Твоя следующая история</strong><p>Так будут выглядеть карточки и кнопки в этой теме.</p><span class="primary" aria-hidden="true">Смотреть аниме</span></div></div>
+            <div id="radius-preview" class="radius-preview" role="region" aria-label="Пример скругления" hidden><div class="radius-sample-card"><span data-icon="moon"></span><strong>Пример карточки</strong><p></p><span class="primary" aria-hidden="true">Смотреть аниме</span></div></div>
           </div>
           <p id="custom-color-error" role="alert"></p><p id="custom-contrast" role="status" aria-live="polite"></p>
           <p class="custom-editor-note">Контраст текста и кнопок исправляется автоматически. Своя тема сохранится, даже если временно выбрать готовую.</p>
@@ -119,7 +119,7 @@
           <div class="setting-row"><div><label for="cinema-setting">Открывать видео в режиме «Кинозал»</label><p>При следующем запуске видео боковые панели будут скрыты.</p></div><input id="cinema-setting" type="checkbox" role="switch" class="switch" data-settings-group="interface" data-setting="cinema"></div>
           <p id="advanced-error" role="alert"></p><button id="reset-advanced" type="button" class="quiet">Сбросить ручные параметры</button><p class="settings-hint">Сброс не удаляет библиотеку, историю, свою тему и выбранное разрешение.</p>
         </section>
-        <section class="settings-card" aria-labelledby="ratings-title"><h2 id="ratings-title">Постеры и оценки без ключей</h2><p class="settings-description">IMDb загружается из каталога. Для привязанной карточки используются постер и открытая страница Кинопоиска. Оценка критиков Rotten Tomatoes проверяется на публичной странице по названию, году и типу произведения. Доступность данных определяет источник; отсутствующая оценка не заменяется другой.</p><p class="settings-hint">Личные API-ключи не запрашиваются. Lordfilm открывает каталог и плеер в главном окне Yoru.</p></section><section class="settings-card" aria-labelledby="cinema-network-title"><h2 id="cinema-network-title">Доступ к видеосервисам</h2><p class="settings-description">Проверяем соединение Yoru. VPN-расширение браузера может использовать другую сеть. Доступ к странице не гарантирует наличие выбранного видео в твоём регионе.</p><button id="probe-cinema" type="button" class="quiet">Проверить соединение с сервисами</button><div id="cinema-network-results" class="cinema-network-results" role="status"></div></section>
+        <section class="settings-card" aria-labelledby="ratings-title"><h2 id="ratings-title">Постеры и оценки</h2><p class="settings-description">IMDb загружается из каталога. Для привязанной карточки используются постер и открытая страница Кинопоиска. Оценка критиков Rotten Tomatoes проверяется на публичной странице по названию, году и типу произведения. Доступность данных определяет источник; отсутствующая оценка не заменяется другой.</p><p class="settings-hint">Личные API-ключи не запрашиваются. Lordfilm открывает каталог и плеер в главном окне Yoru.</p></section><section class="settings-card" aria-labelledby="cinema-network-title"><h2 id="cinema-network-title">Доступ к видеосервисам</h2><p class="settings-description">Проверяем соединение Yoru. VPN-расширение браузера может использовать другую сеть. Доступ к странице не гарантирует наличие выбранного видео в твоём регионе.</p><button id="probe-cinema" type="button" class="quiet">Проверить соединение с сервисами</button><div id="cinema-network-results" class="cinema-network-results" role="status"></div></section>
         <section class="settings-card uninstall-card" aria-labelledby="uninstall-title"><h2 id="uninstall-title">Удаление приложения</h2><div class="setting-row"><div><strong>Удалить Yoru полностью</strong><p>Приложение, библиотека, история, заметки, темы и кэш будут удалены. Сначала появится подтверждение.</p></div><button id="uninstall-app" type="button" class="quiet danger-button">Удалить приложение полностью</button></div><p id="uninstall-status" class="settings-hint" role="status"></p></section>
         <section class="settings-card data-tools"><details id="legacy-data"><summary>Свои файлы и перенос библиотеки</summary><p class="settings-description">Для собственных видеоссылок и ранее сохранённых списков. Аниме из каталога открывается без этих действий.</p><div class="dialog-actions"><button id="import-button" class="quiet"><span data-icon="import"></span>Импорт списка</button><button id="add-button" class="quiet"><span data-icon="plus"></span>Открыть свою ссылку</button></div></details></section>
         </div>
@@ -152,7 +152,7 @@
         <details class="info-box player-drawer"><summary>Discord</summary><p>В установленном Discord выбери демонстрацию окна «Yoru» и включи передачу звука. Плеер использует обычный аудиовыход Windows. Не транслируй весь экран, если нужен только звук приложения.</p></details>
         </div>
       </section>
-      <footer><span>Твой прогресс сохраняется на этом устройстве</span><span id="footer-mode">Качество без автоматического снижения · Без скачивания серий</span></footer>
+      <footer><span>Прогресс сохранён локально</span><span id="footer-mode">Качество без автоматического снижения · Без скачивания серий</span></footer>
     </main>
     <section id="source-workspace" class="source-workspace" aria-label="Просмотр в Yoru" hidden>
       <div class="source-toolbar"><button id="source-close" class="quiet" type="button">← Назад в Yoru</button><h2 id="source-title">Просмотр</h2><div class="source-nav"><button id="source-back" class="quiet" type="button" aria-label="Назад на странице">←</button><button id="source-forward" class="quiet" type="button" aria-label="Вперёд на странице">→</button><button id="source-reload" class="quiet" type="button">Обновить</button><button id="source-fullscreen" class="quiet" type="button" aria-label="Полный экран источника">⛶</button></div></div>
@@ -170,9 +170,9 @@
       
       <label class="cast-setting-label" for="anidb-id">Ссылка на аниме в AniDB</label><div class="poster-url-row"><input id="anidb-id" type="text" maxlength="2048" placeholder="https://anidb.net/anime/…"><button id="bind-anidb" class="quiet" type="button">Сохранить</button></div>
       
-      <label class="cast-setting-label" for="cast-scope">Показывать персонажей</label><select id="cast-scope"><option value="season">Весь релиз</option><option value="episode">Эта серия</option></select>
+      <label class="cast-setting-label" for="cast-scope">Состав</label><select id="cast-scope"><option value="season">Весь релиз</option><option value="episode">Эта серия</option></select>
       <p id="cast-settings-status" role="status" class="muted"></p>
-      <details id="cast-episode-settings"><summary>Выбрать персонажей этой серии</summary><p class="muted">Отметь, кто появился в текущей серии. Эти отметки сохраняются только у тебя.</p><div id="cast-episode-editor"></div><button id="save-episode-cast" class="quiet" type="button" disabled>Сохранить выбор</button></details>
+      <details id="cast-episode-settings"><summary>Состав серии</summary><p class="muted">Отметь персонажей серии.</p><div id="cast-episode-editor"></div><button id="save-episode-cast" class="quiet" type="button" disabled>Сохранить выбор</button></details>
       <details id="cast-extra-settings"><summary>Дополнительные способы загрузки</summary>
         <div class="cast-actions"><button id="anidb-open" class="quiet" type="button">Открыть страницу аниме</button><button id="anidb-episode" class="quiet" type="button" disabled>Открыть страницу серии</button><button id="anidb-xml-button" class="quiet" type="button">Загрузить список из файла</button><input id="anidb-xml" type="file" accept=".xml,text/xml,application/xml" hidden><button id="anidb-fetch" class="quiet" type="button">Загрузить из AniDB</button></div>
         <p class="muted">Файл списка — XML из AniDB. Для загрузки с сервера нужен зарегистрированный клиент; без него можно использовать файл.</p>
@@ -187,7 +187,7 @@
         <label>Плеер<select id="player-engine" data-settings-group="watching" data-setting="engine"><option value="standard">Основной</option><option value="videojs">Альтернативный</option></select></label>
         <label>Вид субтитров<select id="subtitle-format" data-settings-group="watching" data-setting="subtitleFormat"><option value="all">Любые</option><option value="vtt">Для онлайн-видео</option><option value="srt">Текстовые</option><option value="ass">С оформлением</option><option value="ssa">С оформлением · прежний тип</option></select></label>
       </div>
-      <details class="subtitle-appearance"><summary>Оформление субтитров</summary><div class="subtitle-toolbar">
+      <button id="player-cast-settings" class="quiet" type="button">Персонажи</button><details class="subtitle-appearance"><summary>Оформление субтитров</summary><div class="subtitle-toolbar">
         <label>Размер, %<input id="subtitle-size" type="number" min="70" max="180" step="10" data-settings-group="watching" data-setting="subtitleSize" data-numeric="true"></label>
         <label>Задержка, сек.<input id="subtitle-delay" type="number" min="-10" max="10" step="0.1" data-settings-group="watching" data-setting="subtitleDelay" data-numeric="true"></label>
         <label class="inline-check"><input id="subtitle-background" type="checkbox" data-settings-group="watching" data-setting="subtitleBackground">Фон под текстом</label>
@@ -198,12 +198,12 @@
     <dialog id="character-name-dialog" aria-labelledby="character-name-title"><form id="character-name-form">
       <p class="eyebrow">ЛИЧНЫЕ ПОДПИСИ</p><h2 id="character-name-title">Имя персонажа</h2><p id="character-name-source" class="muted"></p>
       <label for="character-name-input">Как показывать в этом аниме</label><input id="character-name-input" required maxlength="160" autocomplete="off">
-      <p class="muted">Меняется только твоя подпись. Заметка и исходные данные AniDB сохранятся.</p><p id="character-name-error" role="alert"></p>
+      <p class="muted">Исходное имя и заметка сохранятся.</p><p id="character-name-error" role="alert"></p>
       <div class="dialog-actions"><button id="character-name-reset" type="button" class="quiet">Исходное имя</button><button id="character-name-cancel" type="button" class="quiet">Отмена</button><button type="submit" class="primary">Сохранить имя</button></div>
     </form></dialog>
     <dialog id="character-photo-dialog" aria-labelledby="character-photo-title">
       <form id="character-photo-form">
-        <p class="eyebrow">ЛИЦА ИСТОРИИ</p><h2 id="character-photo-title">Фотография персонажа</h2><p id="character-photo-name" class="muted"></p>
+        <h2 id="character-photo-title">Фотография персонажа</h2><p id="character-photo-name" class="muted"></p>
         <label for="character-photo-query">Имя персонажа</label><div class="poster-url-row"><input id="character-photo-query" maxlength="100" placeholder="Имя на русском или английском" autocomplete="off"><button id="character-photo-find" type="button" class="quiet">Найти</button></div>
         <p id="character-photo-status" role="status"></p><div id="character-photo-results"></div>
         <label for="character-photo-url">Или своя ссылка на фотографию</label><input id="character-photo-url" type="url" maxlength="2048" placeholder="https://…/character.jpg">
@@ -229,8 +229,8 @@
     </dialog>
     <dialog id="poster-dialog" aria-labelledby="poster-heading">
       <form id="poster-form">
-        <p class="eyebrow">ОБЛОЖКА ИСТОРИИ</p><h2 id="poster-heading">Постер аниме</h2>
-        <p class="muted">Настоящие обложки из AniLibria или твоя картинка. Выбор постера не меняет видео и озвучку.</p>
+        <h2 id="poster-heading">Постер аниме</h2>
+        <p class="muted">Выбери постер или вставь ссылку на изображение.</p>
         <label for="poster-search">Название в каталоге</label>
         <div class="poster-url-row"><input id="poster-search" maxlength="100" placeholder="Например, Фрирен" autocomplete="off"><button type="button" id="poster-search-button" class="quiet">Найти</button></div>
         <p id="poster-status" role="status"></p><div id="poster-results"></div>
@@ -240,7 +240,7 @@
         <div class="dialog-actions"><button type="button" id="cancel-poster" class="quiet">Отмена</button><button type="submit" class="primary">Сохранить обложку</button></div>
       </form>
     </dialog>
-    <dialog id="add-dialog" aria-labelledby="add-dialog-title"><form id="add-form"><p class="eyebrow">НОВАЯ ИСТОРИЯ</p><h2 id="add-dialog-title">Добавить аниме</h2><p class="muted">Прямая ссылка на видео или страница плеера Yummyani / AnimeJoy. Страница сайта открывается внутри Yoru.</p><label>Название<input name="title" required maxlength="160" placeholder="Название аниме"></label><div class="add-poster-field"><label for="add-poster-url">Постер <span class="muted">необязательно</span></label><div class="poster-url-row"><input id="add-poster-url" name="posterUrl" type="url" maxlength="2048" placeholder="https://…/poster.jpg"><button type="button" id="choose-add-poster" class="quiet">Выбрать</button></div></div><label>Тип источника<select name="kind"><option value="video">Прямая видеоссылка</option><option value="web">Плеер сайта</option></select></label><label>Ссылка на видео<input name="url" type="url" required placeholder="https://…/episode.m3u8"></label><div class="form-row"><label>Звук<select name="audioType"><option value="dub">Русская озвучка</option><option value="original">Оригинал</option></select></label></div><div class="form-row"><label>Озвучка<select name="voice"><option>AniDUB</option><option>AniLibria</option><option>Русская</option></select></label><label>Качество<select name="quality"><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select></label></div><p class="muted">После добавления открой плеер → «Параметры просмотра», чтобы добавить переводы от разных студий и запасные плееры.</p><p id="form-error" role="alert"></p><div class="dialog-actions"><button type="button" id="cancel-add" class="quiet">Отмена</button><button class="primary" type="submit">Добавить</button></div></form></dialog>
+    <dialog id="add-dialog" aria-labelledby="add-dialog-title"><form id="add-form"><h2 id="add-dialog-title">Добавить аниме</h2><p class="muted">Прямая ссылка на видео или страница плеера Yummyani / AnimeJoy. Страница сайта открывается внутри Yoru.</p><label>Название<input name="title" required maxlength="160" placeholder="Название аниме"></label><div class="add-poster-field"><label for="add-poster-url">Постер <span class="muted">необязательно</span></label><div class="poster-url-row"><input id="add-poster-url" name="posterUrl" type="url" maxlength="2048" placeholder="https://…/poster.jpg"><button type="button" id="choose-add-poster" class="quiet">Выбрать</button></div></div><label>Тип источника<select name="kind"><option value="video">Прямая видеоссылка</option><option value="web">Плеер сайта</option></select></label><label>Ссылка на видео<input name="url" type="url" required placeholder="https://…/episode.m3u8"></label><div class="form-row"><label>Звук<select name="audioType"><option value="dub">Русская озвучка</option><option value="original">Оригинал</option></select></label></div><div class="form-row"><label>Озвучка<select name="voice"><option>AniDUB</option><option>AniLibria</option><option>Русская</option></select></label><label>Качество<select name="quality"><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select></label></div><p class="muted">После добавления открой плеер → «Параметры просмотра», чтобы добавить переводы от разных студий и запасные плееры.</p><p id="form-error" role="alert"></p><div class="dialog-actions"><button type="button" id="cancel-add" class="quiet">Отмена</button><button class="primary" type="submit">Добавить</button></div></form></dialog>
     <input id="import-file" type="file" accept="application/json,.json" hidden>
     <div id="toast" role="status" aria-live="polite" hidden></div>
     <script type="module" src="/src/app.js"></script>
