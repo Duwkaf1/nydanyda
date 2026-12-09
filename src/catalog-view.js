@@ -93,7 +93,17 @@ export function catalogView({ $, node, state, onWatch, onFavorite, toast }) {
   }
   $('#catalog-genre-search').oninput=event=>{const needle=searchText(event.target.value);for(const button of $('#catalog-genres').children)button.hidden=!searchText(button.textContent).includes(needle);};
   $('#catalog-provider').onchange=event=>{provider=event.target.value;document.querySelector('[data-catalog-sort=updated]').textContent=provider==='yummyani'?'По названию':'Обновления';genres=[];age='';genreOptions=[];genresRequest?.abort();genresRequest=null;genresSerial++;$('#catalog-genres').replaceChildren();$('#catalog-genre-search').value='';$('#catalog-genre-search').hidden=true;$('#catalog-age').replaceChildren(...[['','Любой'],...Object.entries(provider==='yummyani'?YUMMY_AGES:CATALOG_AGES)].map(([value,label])=>{const option=node('option',label);option.value=value;return option;}));$('#catalog-scope').textContent=provider==='yummyani'?'Расширенный каталог Yummyani · серии и прогресс в Yoru · список подгружается при прокрутке':'Каталог AniLibria / AniLiberty · доступные релизы с русской озвучкой';items=[];invalidate();updateFilters();load();if(!$('#catalog-filters').hidden)loadGenres();};
-  $('#catalog-filter-toggle').onclick=()=>{const open=$('#catalog-filters').hidden;$('#catalog-filters').hidden=!open;$('#catalog-filter-toggle').setAttribute('aria-expanded',String(open));if(open&&!genreOptions.length)loadGenres();};
+  let filterAnimation;
+  $('#catalog-filter-toggle').onclick=()=>{
+    const panel=$('#catalog-filters'),button=$('#catalog-filter-toggle'),open=button.getAttribute('aria-expanded')!=='true';
+    const oldHeight=panel.hidden?0:panel.getBoundingClientRect().height,oldOpacity=panel.hidden?0:Number(getComputedStyle(panel).opacity);
+    filterAnimation?.cancel();button.setAttribute('aria-expanded',String(open));panel.inert=!open;
+    if(open){panel.hidden=false;if(!genreOptions.length)loadGenres();}
+    if(!motion()&&document.body.classList.contains('less-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches){panel.hidden=!open;return;}
+    panel.style.overflow='hidden';const target=open?panel.getBoundingClientRect().height:0;
+    filterAnimation=panel.animate([{height:oldHeight+'px',opacity:oldOpacity,clipPath:'inset(0 0 0 0 round 14px)'},{height:target+'px',opacity:open?1:0,clipPath:'inset(0 0 0 0 round 14px)'}],{duration:open?340:260,easing:'cubic-bezier(.22,1,.36,1)',fill:'both'});
+    const own=filterAnimation;own.finished.then(()=>{if(filterAnimation!==own)return;panel.hidden=!open;own.cancel();panel.style.overflow='';filterAnimation=null;}).catch(()=>{});
+  };
   $('#catalog-genres-retry').onclick=loadGenres;
   $('#catalog-age').onchange=event=>{age=event.target.value;filterChanged();};
   $('#catalog-reset').onclick=()=>{genres=[];age='';$('#catalog-age').value='';filterChanged();};
