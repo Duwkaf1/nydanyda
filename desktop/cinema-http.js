@@ -3,6 +3,12 @@ const cache=new Map();let bytes=0;
 export class CinemaHTTPError extends Error {
  constructor(url,code){const host=new URL(url).hostname;super(`${host}: ${code}`);this.name='CinemaHTTPError';this.code=code;this.host=host;}
 }
+export function allowedCinemaRedirect(original,target){
+ const from=new URL(original),to=new URL(target);
+ if(to.username||to.password||to.protocol!=='https:'||to.hash)return false;
+ if(to.origin===from.origin)return true;
+ return from.origin==='https://v3-cinemeta.strem.io'&&to.origin==='https://cinemeta-catalogs.strem.io'&&/^\/catalog\/(movie|series)\/top(?:\/[^?#]+)?\.json$/.test(from.pathname)&&to.pathname==='/top'+from.pathname&&to.search===from.search;
+}
 export async function cinemaJSON(url,{fetcher=globalThis.fetch,signal,fresh=false}={}){
  signal?.throwIfAborted();const old=cache.get(url);if(!fresh&&old&&Date.now()-old.time<120000)return old.value;
  let response,target=url;
@@ -12,7 +18,7 @@ export async function cinemaJSON(url,{fetcher=globalThis.fetch,signal,fresh=fals
    if(![301,302,303,307,308].includes(response.status))break;
    const location=response.headers.get('location');await response.body?.cancel();
    let next;try{next=new URL(location,target);}catch{throw new CinemaHTTPError(url,'REDIRECT');}
-   if(!location||redirects===3||next.origin!==new URL(url).origin||next.username||next.password)throw new CinemaHTTPError(url,'REDIRECT');
+   if(!location||redirects===3||!allowedCinemaRedirect(url,next.href))throw new CinemaHTTPError(url,'REDIRECT');
    target=next.href;
   }
  }catch(error){if(error instanceof CinemaHTTPError)throw error;throw new CinemaHTTPError(url,signal?.aborted?'TIMEOUT':/ERR_NAME_NOT_RESOLVED|ENOTFOUND|EAI_AGAIN/.test(String(error.cause?.code||error.message))?'DNS':'NETWORK');}
