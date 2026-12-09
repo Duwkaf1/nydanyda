@@ -1,6 +1,6 @@
 import {icon} from './icons.js';
 export const clockTime=value=>{if(!Number.isFinite(value)||value<0)return '--:--';const total=Math.floor(value);return total>=3600?`${Math.floor(total/3600)}:${String(Math.floor(total/60)%60).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`:`${Math.floor(total/60)}:${String(total%60).padStart(2,'0')}`;};
-export function playerControls({host,fullscreen,status}){
+export function playerControls({host,fullscreen,status,settings=()=>{}}){
  let detach=()=>{},adapter,bar,interval,dragging=false;let stage;
  const element=(tag,cls)=>{const n=document.createElement(tag);if(cls)n.className=cls;return n;};
  function stop(){clearInterval(interval);detach();detach=()=>{};adapter=null;bar?.remove();stage?.remove();stage=null;host.querySelector('.yoru-return-controls')?.remove();host.classList.remove('has-yoru-controls','provider-controls-open');delete host.dataset.chromePlaying;}
@@ -15,17 +15,14 @@ export function playerControls({host,fullscreen,status}){
   const volume=element('input','yoru-volume');volume.type='range';volume.min='0';volume.max='1';volume.step='.05';volume.value='1';volume.setAttribute('aria-label','Громкость');volume.oninput=()=>adapter.volume(Number(volume.value));
   if(value.captureClicks){stage=element('button','yoru-video-stage');stage.type='button';stage.tabIndex=-1;stage.setAttribute('aria-hidden','true');stage.onclick=()=>play.click();host.append(stage);}
   const row=element('div','yoru-control-row');row.append(play,back,time,mute,volume);
-  if(value.provider){
-   const restore=button('Вернуться к панели Yoru','close',()=>{host.classList.remove('provider-controls-open');});restore.className='yoru-return-controls';restore.prepend(document.createTextNode('Панель Yoru '));host.append(restore);
-   row.append(button('Качество и перевод в плеере','settings',()=>{value.providerControls?.();host.classList.add('provider-controls-open');}));
-  }
+  row.append(button('Настройки просмотра','settings',settings));
   row.append(button('На весь экран','fullscreen',fullscreen));bar.append(timeline,row);host.append(bar);
   function render(){
    if(!adapter)return;const s=adapter.state();const duration=Number.isFinite(s.duration)&&s.duration>0?s.duration:0;host.dataset.chromePlaying=String(!s.paused);
-   play.setAttribute('aria-label',s.paused?'Воспроизвести':'Пауза');play.title=s.paused?'Воспроизвести':'Пауза';play.replaceChildren(icon(s.paused?'play':'pause'));
+   play.setAttribute('aria-label',s.paused?'Воспроизвести':'Пауза');play.title=s.paused?'Воспроизвести':'Пауза';if(play.dataset.paused!==String(s.paused)){play.dataset.paused=String(s.paused);play.replaceChildren(icon(s.paused?'play':'pause'));}
    timeline.disabled=!duration||s.seeking===true;timeline.max=String(duration);if(!dragging)timeline.value=String(Math.max(0,Math.min(duration,s.time||0)));
    const display=Number(timeline.value);timeline.style.setProperty('--played',`${duration?display/duration*100:0}%`);timeline.style.setProperty('--buffered',`${duration?Math.max(display,Math.min(duration,s.buffered||0))/duration*100:0}%`);timeline.setAttribute('aria-valuetext',`${clockTime(display)} из ${clockTime(duration)}`);time.textContent=`${clockTime(display)} / ${clockTime(duration||NaN)}`;
-   mute.setAttribute('aria-label',s.muted?'Включить звук':'Выключить звук');mute.title=s.muted?'Включить звук':'Выключить звук';mute.replaceChildren(icon(s.muted?'muted':'volume'));if(document.activeElement!==volume)volume.value=String(s.muted?0:s.volume??1);
+   mute.setAttribute('aria-label',s.muted?'Включить звук':'Выключить звук');mute.title=s.muted?'Включить звук':'Выключить звук';if(mute.dataset.muted!==String(s.muted)){mute.dataset.muted=String(s.muted);mute.replaceChildren(icon(s.muted?'muted':'volume'));}if(document.activeElement!==volume)volume.value=String(s.muted?0:s.volume??1);
   }
   timeline.oninput=()=>{dragging=true;render();};timeline.onchange=()=>{const target=Number(timeline.value);dragging=false;adapter.seek(target);render();};timeline.onpointercancel=()=>{dragging=false;render();};
   const click=event=>{if(event.target.closest('.yoru-controls,.yoru-return-controls')||adapter.provider)return;if(event.target.closest('video'))play.click();};host.addEventListener('click',click);detach=()=>host.removeEventListener('click',click);interval=setInterval(render,250);render();
