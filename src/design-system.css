@@ -704,3 +704,35 @@ body:has(#player-settings-dialog[open]) #video-host .yoru-controls { opacity:1;t
 .player-more.drawer-toolbar-ready .cast-simple-heading { margin-top:2px; }
 
 .player-status-line:has(#playback-status[data-quiet="true"]):has(#retry-button[hidden]) { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;padding:0; }
+
+/* Episode navigator and playback settings */
+.episode-navigation{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:2px 0 10px}
+.episode-navigation label{display:grid;gap:4px;color:var(--muted);font-size:11px}
+.episode-navigation select,.episode-navigation input,.episode-ranges button{height:34px;min-height:34px;border-radius:8px}
+.episode-ranges{display:flex;align-items:center;gap:5px}
+.episode-ranges:empty{display:none}
+.episode-ranges .episode-page{width:34px;padding:0;min-width:34px;font-size:19px}
+.episode-ranges select{min-width:100px;font-variant-numeric:tabular-nums}
+.episode-jump-label{margin-left:auto}
+#episode-jump{width:82px;padding:4px 8px}
+#episode-list.episodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(45px,1fr));gap:7px;max-height:none;overflow:visible;margin:0;padding:2px}
+#episode-list .episode-tile{min-height:34px;height:34px;border-radius:7px;padding:0 6px;font-size:13px;font-variant-numeric:tabular-nums;background:var(--surface-soft);border-color:var(--stroke-soft)}
+#episode-list .episode-tile:hover{border-color:var(--accent);color:var(--text)}
+#episode-list .episode-tile.selected{color:var(--accent);background:var(--accent-soft);border-color:var(--accent);font-weight:700}
+#episode-list .episode-tile:active{transform:scale(.93)}
+#player-settings-dialog{max-width:min(460px,calc(100vw - 24px));padding:20px}
+#player-settings-dialog .viewing-options{gap:10px;margin-bottom:12px}
+#player-settings-dialog .viewing-options select{height:36px;min-height:36px;border-radius:8px}
+#player-settings-dialog .subtitle-appearance{margin-top:8px;border:1px solid var(--stroke-soft);border-radius:9px;padding:0}
+#player-settings-dialog .subtitle-appearance summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;min-height:38px;padding:8px 11px;font-size:13px;font-weight:550;transition:background 180ms ease}
+#player-settings-dialog .subtitle-appearance summary::-webkit-details-marker{display:none}
+#player-settings-dialog .subtitle-appearance summary svg{width:16px;height:16px}
+#player-settings-dialog .subtitle-appearance[open] summary{color:var(--accent);background:var(--accent-soft)}
+#player-settings-dialog .subtitle-toolbar{padding:10px}
+#player-settings-dialog #player-cast-settings{width:100%;justify-content:flex-start;border-radius:9px;min-height:38px}
+#player-settings-dialog #edit-media{min-height:38px;border-radius:9px}
+#player-settings-dialog .shortcut-hint[hidden],main footer[hidden]{display:none!important}
+#player-settings-dialog .advanced-player-field:first-child{display:none}
+#online-status:empty{display:none!important}
+@media(max-width:650px){#episode-list.episodes{grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:5px}#episode-list .episode-tile{height:32px;min-height:32px}.episode-jump-label{margin-left:0}}
+@media(prefers-reduced-motion:reduce){#episode-list .episode-tile,#player-settings-dialog .subtitle-appearance summary{transition:none!important}}
