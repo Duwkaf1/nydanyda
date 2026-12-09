@@ -523,3 +523,42 @@ input.yoru-volume { flex:0 1 76px;width:76px;min-width:44px;margin:0 6px 0 -4px;
 .cast-copy:not(:disabled) { color:var(--accent); border-color:color-mix(in srgb,var(--accent) 45%,var(--line)); }
 .character-gender { font-size:12px; color:var(--text); margin:0 0 10px; }
 .cast-view-label { width:auto; flex-wrap:wrap; }
+
+/* Interactive controls: quiet motion, stable hit areas, clear feedback. */
+.primary,.quiet,.icon-button,.nav,.genre-chip,.theme-choice,.source-choice,.catalog-card-open { transition:background 150ms ease,border-color 150ms ease,color 150ms ease,box-shadow 180ms ease,transform 120ms ease,opacity 150ms ease; }
+.primary:not(:disabled):hover,.quiet:not(:disabled):hover { box-shadow:0 3px 12px color-mix(in srgb,var(--shadow) 70%,transparent); }
+.primary:not(:disabled):active,.quiet:not(:disabled):active,.icon-button:not(:disabled):active { transform:scale(.97); }
+button:focus-visible { outline-offset:2px; }
+#cast-panel { padding:18px 20px; }
+#cast-panel > summary { font-weight:650; color:var(--text); padding:3px 0 12px; }
+.cast-simple-heading { gap:14px; align-items:center; flex-wrap:wrap; margin:4px 0 12px; }
+.cast-context { font-size:clamp(14px,1.3vw,17px); font-weight:700; letter-spacing:-.15px; }
+.cast-simple-actions { gap:8px; }
+.cast-simple-actions .quiet { min-height:40px; padding:8px 13px; border-radius:11px; }
+.cast-view-label { gap:8px; margin-bottom:12px; }
+.cast-view-label select { min-width:154px; border-radius:10px; outline-offset:1px; }
+.cast-copy[aria-busy="true"] { cursor:progress; }
+.cast-copy[aria-busy="true"] svg { animation:cast-pulse .9s ease-in-out infinite alternate; }
+#cast-list { gap:12px; padding:4px 4px 10px; margin:16px 0 0; grid-template-columns:repeat(auto-fill,minmax(158px,1fr)); max-height:650px; }
+#cast-list:empty { margin:0; padding:0; }
+.cast-card { border-radius:14px; transition:border-color 160ms ease,background 160ms ease; }
+.cast-card:hover,.cast-card:focus-within { border-color:color-mix(in srgb,var(--accent) 42%,var(--line)); }
+.character-portrait { aspect-ratio: 4/5; }
+.character-body { padding:12px; }
+.character-heading h3 { font-weight:700; margin-bottom:7px; }
+.character-role,.character-gender { display:inline-block; max-width:100%; margin:0 4px 7px 0; padding:3px 7px; background:var(--surface-raised); border:1px solid var(--stroke-soft); border-radius:7px; font-size:10px; line-height:1.5; color:var(--muted); overflow-wrap:anywhere; }
+.character-note-field { margin-bottom:7px; }
+.character-note-status:empty { min-height:0; margin:0; }
+.character-note-field .character-note { transition:height 160ms ease,border-color 160ms ease; }
+.character-actors { border-top:1px solid var(--stroke-soft); padding-top:8px; }
+.character-photo { transition:opacity 180ms ease; }
+.cast-skeleton { border-radius:14px; min-height:248px; overflow:hidden; background:var(--surface); border:1px solid var(--stroke-soft); }
+.cast-skeleton::before { content:''; display:block; aspect-ratio:4/5; background:linear-gradient(110deg,var(--surface-raised) 8%,var(--surface-soft) 46%,var(--surface-raised) 84%); background-size:200% 100%; }
+.cast-skeleton::after { content:''; display:block; height:11px; width:65%; margin:15px 12px; border-radius:5px; background:var(--surface-raised); }
+body[data-profile="quality"] .cast-skeleton::before { animation:cast-shimmer 1.5s ease-in-out infinite; }
+body[data-profile="quality"] .cast-card { animation:cast-reveal 170ms ease-out both; }
+@keyframes cast-shimmer { from { background-position:200% 0; } to { background-position:-100% 0; } }
+@keyframes cast-reveal { from { opacity:.55; translate:0 4px; } to { opacity:1; translate:0 0; } }
+@keyframes cast-pulse { from { opacity:.45; } to { opacity:1; } }
+@media (max-width:650px){ #cast-panel { padding:12px; } .cast-simple-actions { justify-content:flex-start; } #cast-list { grid-template-columns:repeat(auto-fill,minmax(128px,1fr)); } .cast-simple-actions .quiet { padding:7px 10px; } }
+@media(prefers-reduced-motion:reduce){.cast-card,.cast-skeleton::before,.cast-copy[aria-busy] svg{animation:none!important}.character-note-field .character-note{transition:none!important}}
