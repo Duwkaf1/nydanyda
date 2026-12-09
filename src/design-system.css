@@ -702,3 +702,5 @@ body:not(.less-motion):not([data-profile="economy"]) .primary:not(:disabled),bod
 
 body:has(#player-settings-dialog[open]) #video-host .yoru-controls { opacity:1;translate:0;pointer-events:none; }
 .player-more.drawer-toolbar-ready .cast-simple-heading { margin-top:2px; }
+
+.player-status-line:has(#playback-status[data-quiet="true"]):has(#retry-button[hidden]) { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;padding:0; }
