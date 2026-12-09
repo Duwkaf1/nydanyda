@@ -3,7 +3,7 @@ export const clockTime=value=>{if(!Number.isFinite(value)||value<0)return '--:--
 export function playerControls({host,fullscreen,status,settings=()=>{}}){
  let detach=()=>{},adapter,bar,interval,dragging=false;let stage;
  const element=(tag,cls)=>{const n=document.createElement(tag);if(cls)n.className=cls;return n;};
- function stop(){clearInterval(interval);detach();detach=()=>{};adapter=null;bar?.remove();stage?.remove();stage=null;host.querySelector('.yoru-return-controls')?.remove();host.classList.remove('has-yoru-controls','provider-controls-open');delete host.dataset.chromePlaying;}
+ function stop(){dragging=false;clearInterval(interval);detach();detach=()=>{};adapter=null;bar?.remove();stage?.remove();stage=null;host.querySelector('.yoru-return-controls')?.remove();host.classList.remove('has-yoru-controls','provider-controls-open');delete host.dataset.chromePlaying;}
  function attach(value){
   stop();adapter=value;host.classList.add('has-yoru-controls');bar=element('div','yoru-controls');bar.setAttribute('role','group');bar.setAttribute('aria-label','Управление просмотром Yoru');
   const button=(name,graphic,action)=>{const b=element('button','yoru-player-button');b.type='button';b.title=name;b.setAttribute('aria-label',name);b.append(icon(graphic));b.onclick=()=>Promise.resolve(action()).catch(()=>status('Не удалось выполнить команду плеера. Попробуй ещё раз.'));return b;};
@@ -20,11 +20,11 @@ export function playerControls({host,fullscreen,status,settings=()=>{}}){
   function render(){
    if(!adapter)return;const s=adapter.state();const duration=Number.isFinite(s.duration)&&s.duration>0?s.duration:0;host.dataset.chromePlaying=String(!s.paused);
    play.setAttribute('aria-label',s.paused?'Воспроизвести':'Пауза');play.title=s.paused?'Воспроизвести':'Пауза';if(play.dataset.paused!==String(s.paused)){play.dataset.paused=String(s.paused);play.replaceChildren(icon(s.paused?'play':'pause'));}
-   timeline.disabled=!duration||s.seeking===true;timeline.max=String(duration);if(!dragging)timeline.value=String(Math.max(0,Math.min(duration,s.time||0)));
+   timeline.disabled=!duration;timeline.max=String(duration);if(!dragging)timeline.value=String(Math.max(0,Math.min(duration,s.time||0)));
    const display=Number(timeline.value);timeline.style.setProperty('--played',`${duration?display/duration*100:0}%`);timeline.style.setProperty('--buffered',`${duration?Math.max(display,Math.min(duration,s.buffered||0))/duration*100:0}%`);timeline.setAttribute('aria-valuetext',`${clockTime(display)} из ${clockTime(duration)}`);time.textContent=`${clockTime(display)} / ${clockTime(duration||NaN)}`;
    mute.setAttribute('aria-label',s.muted?'Включить звук':'Выключить звук');mute.title=s.muted?'Включить звук':'Выключить звук';if(mute.dataset.muted!==String(s.muted)){mute.dataset.muted=String(s.muted);mute.replaceChildren(icon(s.muted?'muted':'volume'));}if(document.activeElement!==volume)volume.value=String(s.muted?0:s.volume??1);
   }
-  timeline.oninput=()=>{dragging=true;render();};timeline.onchange=()=>{const target=Number(timeline.value);dragging=false;adapter.seek(target);render();};timeline.onpointercancel=()=>{dragging=false;render();};
+  timeline.oninput=()=>{dragging=true;render();};timeline.onchange=()=>{const target=Number(timeline.value);dragging=false;adapter.seek(target);render();};timeline.onpointercancel=()=>{dragging=false;render();};timeline.onblur=()=>{if(dragging){dragging=false;render();}};
   const click=event=>{if(event.target.closest('.yoru-controls,.yoru-return-controls')||adapter.provider)return;if(event.target.closest('video'))play.click();};host.addEventListener('click',click);detach=()=>host.removeEventListener('click',click);interval=setInterval(render,250);render();
  }
  function video(element){
