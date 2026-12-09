@@ -63,7 +63,7 @@ export function catalogView({ $, node, state, onWatch, onFavorite, toast }) {
     if(motion()&&exiting.length){await Promise.all(exiting.map(card=>card.animate([{opacity:getComputedStyle(card).opacity},{opacity:0,transform:'scale(.97)'}],{duration:160,easing:'ease-out',fill:'forwards'}).finished.catch(()=>{})));}
     if(serial!==listSerial)return false;
     const rects=new Map([...old].filter(([,card])=>!card.hidden).map(([id,card])=>[id,card.getBoundingClientRect()]));const fragment=document.createDocumentFragment();
-    for(const item of next){const card=old.get(catalogKey(item))||cardFor(item);cancelCardMotion(card);card.hidden=false;card.inert=false;fragment.append(card);}
+    for(const item of next){const card=old.get(catalogKey(item))||cardFor(item);card.querySelector('.catalog-card-open').onclick=()=>openRelease(item);cancelCardMotion(card);card.hidden=false;card.inert=false;fragment.append(card);}
     for(const card of old.values())cancelCardMotion(card);grid.replaceChildren(fragment);
     if(motion())for(const card of grid.children){const before=rects.get(Number(card.dataset.releaseId));const after=card.getBoundingClientRect();const x=before?before.x-after.x:0;const y=before?before.y-after.y:10;if(!before||Math.abs(x)+Math.abs(y)>1)card.animate([{opacity:before?1:0,transform:`translate(${x}px,${y}px)`},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.75,.25,1)'});}
     return true;
