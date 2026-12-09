@@ -189,23 +189,24 @@ function recordProgress(force = false) {
 function updateOverview() {
   $('#library-count').textContent = state.titles.length;
   $('#favorite-count').textContent = state.favorites.length;
-  const showOverview = view === 'library' && preferences.profile !== 'economy' && preferences.interface.showHero;
+  const showOverview = view === 'library' && preferences.profile !== 'economy' && preferences.interface.showHero && !$('#search').value.trim();
   const recent = showOverview ? state.titles.reduce((latest, title) => Object.hasOwn(state.progress, title.id) && (!latest || state.progress[title.id].updatedAt > state.progress[latest.id].updatedAt) ? title : latest, null) : null;
-  const images = !showOverview ? [] : [...new Set([recent?.posterUrl, ...state.titles.slice().reverse().map(title => title.posterUrl)].filter(Boolean))].slice(0, 3);
+  $('#hero').hidden=!recent;
+  const images = recent?.posterUrl ? [recent.posterUrl] : [];
   const signature = JSON.stringify(images);
   if (signature !== overviewPosters) {
     overviewPosters = signature;
     $('#hero-posters').replaceChildren(...images.map(url => { const image = posterImage(url); image.className = 'hero-poster'; image.onerror = () => image.remove(); return image; }));
   }
   if (recent) {
-    const progress = state.progress[recent.id]; const ep = recent.episodes.find(e => e.id === progress.episodeId);
+    const progress = state.progress[recent.id]; const ep = recent.episodes.find(e => e.id === progress.episodeId) || recent.episodes[0];
     $('#hero-eyebrow').textContent = '';
     $('#hero-title').textContent = recent.title;
     $('#hero-description').textContent = `${recent.discovery?.media==='movie'?'Фильм':`Серия ${ep.number}`} · ${Math.floor(progress.time / 60)}:${String(Math.floor(progress.time % 60)).padStart(2, '0')}. `;
     $('#hero-button-label').textContent = 'Продолжить просмотр';
     $('#hero-caption').textContent = '';
     $('#hero-button').onclick = () => openTitle(recent);
-  } else { $('#hero-button-label').textContent = 'Открыть каталог'; $('#hero-button').onclick = () => { changeView('catalog'); (mediaKind==='anime'?discovery:cinema).focus(); }; }
+  } else { $('#hero-title').textContent='Продолжить просмотр';$('#hero-description').textContent='';$('#hero-button-label').textContent = 'Открыть каталог'; $('#hero-button').onclick = () => { changeView('catalog'); (mediaKind==='anime'?discovery:cinema).focus(); }; }
 }
 
 function renderLibrary() {
@@ -219,15 +220,16 @@ function renderLibrary() {
   else if ($('#sort').value === 'recent') titles.sort((a, b) => (Object.hasOwn(state.progress, b.id) ? state.progress[b.id].updatedAt : 0) - (Object.hasOwn(state.progress, a.id) ? state.progress[a.id].updatedAt : 0));
   else titles.reverse();
   $('#result-count').textContent = query ? `Найдено: ${titles.length}` : `В коллекции: ${titles.length}`;
+  $('.shelf-toolbar').hidden=!titles.length;
   $('#load-more').hidden = titles.length <= visibleCount;
   const grid = $('#library-grid');
   const fragment = document.createDocumentFragment();
   if (!titles.length) {
     const empty = node('div', undefined, 'empty');
     const emptyIcon = node('div', undefined, 'empty-icon'); emptyIcon.append(icon(query ? 'search' : view === 'favorites' ? 'heart' : view === 'history' ? 'history' : 'library'));
-    empty.append(emptyIcon, node('h2', query ? 'Ничего не нашлось' : view === 'library' ? 'Здесь начнётся твой следующий сеанс' : view === 'favorites' ? 'Любимые истории будут здесь' : 'История пока пуста'));
-    empty.append(node('p', query ? 'Попробуй другое название.' : view === 'library' ? 'Открой каталог, найди свою историю и нажми «Смотреть». Постер и серии появятся автоматически.' : 'Открой аниме, чтобы продолжить.'));
-    if (view === 'library' && !query) { const button = node('button', undefined, 'primary'); button.append(icon('search'), node('span', 'Найти историю')); button.onclick = () => { changeView('catalog'); (mediaKind==='anime'?discovery:cinema).focus(); }; empty.append(button); }
+    empty.append(emptyIcon, node('h2', query ? 'Ничего не найдено' : view === 'library' ? 'Библиотека пуста' : view === 'favorites' ? 'Нет избранного' : 'История пуста'));
+    empty.append(node('p', query ? 'Попробуй другое название.' : view === 'library' ? 'Добавь фильм или аниме из каталога.' : view === 'favorites' ? 'Нажми на сердечко, чтобы сохранить.' : 'Здесь появятся просмотренные серии.'));
+    if (!query) { const button = node('button', undefined, 'primary'); button.append(icon('search'), node('span', 'Открыть каталог')); button.onclick = () => { changeView('catalog'); (mediaKind==='anime'?discovery:cinema).focus(); }; empty.append(button); }
     fragment.append(empty);
   }
   for (const title of titles.slice(0, visibleCount)) {
@@ -299,7 +301,7 @@ function changeView(next, focus = true) {
   $('.page-heading').hidden = view === 'watch';
   $('#return-player').hidden = !active || view === 'watch';
   $('#browse-button').hidden = true;
-  if (active?.title.catalog||active?.title.discovery) $('#player-section').hidden = view !== 'watch';
+  $('#player-section').hidden = view !== 'watch';
   $('#hero').hidden = view !== 'library' || !preferences.interface.showHero || preferences.profile === 'economy';
   $('main').scrollTop = 0;
   if (focus) $('#view-title').focus({ preventScroll: true });
@@ -311,8 +313,8 @@ $('#home-button').onclick = () => changeView('catalog');
 document.querySelector('.page-heading').append($('#return-player'));
 const drawers=document.querySelector('.player-more');
 const drawerToolbar=node('div',undefined,'drawer-toolbar');drawerToolbar.setAttribute('role','group');drawerToolbar.setAttribute('aria-label','Разделы просмотра');
-for(const [panel,label,graphic] of [[$('#episode-picker'),'Серии','list'],[$('#cast-panel'),'Персонажи','portrait'],[drawers.querySelector('.info-box'),'Discord','cinema']]){
-  if(!panel)continue;if(!panel.id)panel.id='discord-drawer';
+for(const [panel,label,graphic] of [[$('#episode-picker'),'Серии','list'],[$('#cast-panel'),'Персонажи','portrait']]){
+  if(!panel)continue;
   const button=node('button',undefined,'quiet drawer-toggle');button.type='button';button.setAttribute('aria-controls',panel.id);button.append(icon(graphic),node('span',label));
   const refresh=()=>{button.hidden=panel.hidden;button.setAttribute('aria-expanded',String(panel.open));};
   button.onclick=()=>{panel.open=!panel.open;refresh();};panel.addEventListener('toggle',refresh);new MutationObserver(refresh).observe(panel,{attributes:true,attributeFilter:['hidden']});
