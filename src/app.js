@@ -44,7 +44,7 @@ let settingsUI;
 let discovery;
 const catalogFreshness = new Map();
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const chrome=playerControls({host:$('#video-host'),fullscreen,status});
+const chrome=playerControls({host:$('#video-host'),fullscreen,status,settings:()=>$('#open-player-settings').click()});
 const loading = playbackLoading({ host: $('#video-host'), preferences, reducedMotion });
 decorateIcons();
 function applyPreferences() {
@@ -201,7 +201,7 @@ function updateOverview() {
     const progress = state.progress[recent.id]; const ep = recent.episodes.find(e => e.id === progress.episodeId);
     $('#hero-eyebrow').textContent = 'ТВОЯ ИСТОРИЯ ПРОДОЛЖАЕТСЯ';
     $('#hero-title').textContent = recent.title;
-    $('#hero-description').textContent = `${recent.discovery?.media==='movie'?'Фильм':`Серия ${ep.number}`} · остановился на ${Math.floor(progress.time / 60)}:${String(Math.floor(progress.time % 60)).padStart(2, '0')}. Вернись в историю с того же места.`;
+    $('#hero-description').textContent = `${recent.discovery?.media==='movie'?'Фильм':`Серия ${ep.number}`} · остановился на ${Math.floor(progress.time / 60)}:${String(Math.floor(progress.time % 60)).padStart(2, '0')}. `;
     $('#hero-button-label').textContent = 'Продолжить просмотр';
     $('#hero-caption').textContent = 'Прогресс сохранён на этом устройстве';
     $('#hero-button').onclick = () => openTitle(recent);
@@ -273,12 +273,12 @@ function renderLibrary() {
 }
 
 const viewInfo = {
-  catalog: ['Найди свою следующую историю', 'Выбирай аниме, открывай серию и устраивайся поудобнее.'],
+  catalog: ['Каталог', ''],
   watch: ['Сейчас смотришь', ''],
-  library: ['Моя библиотека', 'Любимые истории. На том месте, где ты остановился.'],
-  favorites: ['Избранное', 'Истории, к которым хочется вернуться.'],
-  history: ['Продолжить просмотр', 'Каждая история помнит, где ты остановился.'],
-  settings: ['Настройки', 'Уютное оформление и подходящий режим просмотра.'],
+  library: ['Библиотека', ''],
+  favorites: ['Избранное', ''],
+  history: ['История просмотров', ''],
+  settings: ['Настройки', ''],
 };
 const sources=sourceWorkspace();
 window.addEventListener('yoru-source-opened',()=>{video?.pause();if(online?.current())online.pause();recordProgress(true);setFocusMode(false);});
@@ -291,7 +291,7 @@ function changeView(next, focus = true) {
     if (selected) item.setAttribute('aria-current', 'page'); else item.removeAttribute('aria-current');
   }
   $('#content-kind').textContent=mediaKind==='anime'?'Аниме':mediaKind==='movie'?'Фильмы':'Сериалы';
-  $('#view-title').textContent = view==='catalog'&&mediaKind!=='anime'?(mediaKind==='movie'?'Кино для твоего вечера':'Сериалы, в которые хочется вернуться'):viewInfo[view][0]; $('#view-description').textContent = view==='catalog'&&mediaKind!=='anime'?'Найди историю и выбери, где её смотреть.':viewInfo[view][1];
+  $('#view-title').textContent = view==='catalog'&&mediaKind!=='anime'?(mediaKind==='movie'?'Фильмы':'Сериалы'):viewInfo[view][0]; $('#view-description').textContent = view==='catalog'&&mediaKind!=='anime'?'':viewInfo[view][1];
   const libraryVisible = ['library', 'favorites', 'history'].includes(view);
   $('#catalog-switcher').hidden=view!=='catalog';$('#cinema-view').hidden=view!=='catalog'||mediaKind==='anime';
   $('#catalog-view').hidden = view !== 'catalog'||mediaKind!=='anime'; $('#library-view').hidden = !libraryVisible; $('#search-label').hidden = !libraryVisible;
@@ -418,6 +418,14 @@ $('#add-form').onsubmit = event => {
     $('#add-dialog').close(); event.currentTarget.reset(); addPosterId = null; changeView('library'); toast(saved ? 'Добавлено в библиотеку.' : 'Аниме добавлено только до закрытия приложения: не удалось сохранить библиотеку.');
   } catch (error) { $('#form-error').textContent = error.message; }
 };
+for(const box of document.querySelectorAll('.search-expand')){
+  const toggle=box.querySelector('.search-toggle'),input=box.querySelector('input');
+  const setOpen=open=>{box.classList.toggle('is-open',open);toggle.setAttribute('aria-expanded',String(open));if(open)input.focus();};
+  toggle.onclick=()=>{if(box.classList.contains('is-open')&&input.value){input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));}setOpen(!box.classList.contains('is-open'));};
+  input.addEventListener('focus',()=>{box.classList.add('is-open');toggle.setAttribute('aria-expanded','true');});
+  input.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));toggle.focus();setOpen(false);}});
+  box.addEventListener('focusout',()=>requestAnimationFrame(()=>{if(!box.contains(document.activeElement)&&!input.value)setOpen(false);}));
+}
 $('#search').oninput = () => { cancelAnimationFrame(searchTimer); visibleCount = pageSize(); searchTimer = requestAnimationFrame(renderLibrary); };
 $('#import-button').onclick = () => $('#import-file').click();
 $('#import-file').onchange = async event => {
@@ -483,7 +491,7 @@ function startEpisode(title, episode, time, session = {}) {
   setFocusMode(preferences.interface.cinema);
   reveal($('#player-section'));
   $('#player-section').scrollIntoView({ behavior: motionEnabled() ? 'smooth' : 'instant', block: 'start' });
-  if(episode.sources.length||title.catalog?.provider!=='yummyani')startSource();else status('Подключаем плеер внутри Yoru…');
+  if(episode.sources.length||title.catalog?.provider!=='yummyani')startSource();else status('Подключение…');
   $('#cast-panel').hidden=Boolean(title.discovery);if(!title.discovery)casts?.episodeChanged();online?.load();refreshOnlineControls();
 }
 function restartSource(preferredSourceId = plan?.current?.id, quality = active?.quality) {
@@ -531,6 +539,7 @@ async function startSource(retryDeadline) {
     plan.updateSources(active.episode.sources, active.quality, { ...active.recovery, ...active.watching });
     const next = plan.fail({ skipRetries });
     if (next && voiceKey(oldVoice) !== voiceKey(next.voice)) toast(`Озвучка ${oldVoice} недоступна. Переключаю на ${next.voice}.`);
+    if(!next&&active.title.catalog){const owner=active;active.session.paused=false;online?.fallback().then(ok=>{if(!ok&&active===owner){status('Источник недоступен. Попробуй другую озвучку.');$('#retry-button').hidden=false;}}).catch(()=>{});return;}
     startSource(next?.id === source.id ? watchdog.deadline : undefined);
   };
   const watchdog = playbackWatchdog({ timeoutMs, initialTime: resumeAt, deadlineAt: retryDeadline, onTimeout: () => fail({ skipRetries: true }) });
@@ -539,8 +548,8 @@ async function startSource(retryDeadline) {
   };
   watchdog.start(); viewing?.attach(element);
   on('waiting', waiting); on('stalled', waiting);
-  on('playing', () => { loading.hide(); watchdog.start(); document.body.classList.add('is-playing'); status(`${source.voice} · ${source.quality}p · воспроизведение`); });
-  on('pause', () => { loading.hide(); if (!element.error && !element.ended) { active.session.paused = true; watchdog.pause(); } document.body.classList.remove('is-playing'); if (!element.ended && element.readyState >= 1) status(`${source.voice} · ${source.quality}p · пауза`); recordProgress(true); });
+  on('playing', () => { loading.hide(); watchdog.start(); document.body.classList.add('is-playing'); status(''); });
+  on('pause', () => { loading.hide(); if (!element.error && !element.ended) { active.session.paused = true; watchdog.pause(); } document.body.classList.remove('is-playing'); if (!element.ended && element.readyState >= 1) status(''); recordProgress(true); });
   on('play', () => { active.session.paused = false; waiting(); });
   on('volumechange', () => { if (initialized) { active.session.volume = element.volume; active.session.muted = element.muted; } });
   on('ratechange', () => { if (initialized) active.session.rate = element.playbackRate; });
