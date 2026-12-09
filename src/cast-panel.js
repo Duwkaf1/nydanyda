@@ -13,10 +13,10 @@ export function castPanel({ $, node, active, persist, toast }) {
   const exportButton=$('#copy-cast-image');
   exportButton.onclick=async()=>{
     if(exporting||!exportRows.length)return;
-    exporting=true;exportButton.disabled=true;
+    exporting=true;exportButton.disabled=true;exportButton.setAttribute('aria-busy','true');
     try{const missing=await copyCastImage($('#cast-context').textContent,exportRows);toast(missing?'Каст скопирован. Недоступные фотографии отмечены.':'Каст скопирован в буфер обмена.');}
     catch(error){toast(error.message||'Не удалось скопировать каст.');}
-    finally{exporting=false;exportButton.disabled=!exportRows.length;}
+    finally{exporting=false;exportButton.removeAttribute('aria-busy');exportButton.disabled=!exportRows.length;}
   };
   let cache = readCastCache(); let serial = 0;let autoRequest,autoKey='',autoSequence=0,rateRetries=0,retryTimer;const autoMessages=new Map();
   let episodeRequest,episodeKey='',episodeSequence=0;const episodeMessages=new Map();
@@ -52,15 +52,22 @@ export function castPanel({ $, node, active, persist, toast }) {
     $('#retry-auto-cast').hidden=!value.title.catalog||!autoMessages.has(value.title.id);
     $('#cast-show-all').hidden=true;$('#retry-episode-cast').hidden=true;
     $('#cast-episode-settings').hidden = !known;
-    if (!known) { $('#cast-status').textContent = value.title.catalog ? autoMessages.get(value.title.id)||'Автоматически загружаем персонажей из AniDB…' : 'Персонажей пока нет. Список можно добавить в настройках.'; return; }
+    if (!known) {
+      const loading=Boolean(value.title.catalog&&!autoMessages.has(value.title.id));
+      $('#cast-status').textContent=value.title.catalog?autoMessages.get(value.title.id)||'Загружаем персонажей…':'Персонажей пока нет';
+      $('#cast-list').setAttribute('aria-busy',String(loading));
+      if(loading)for(let i=0;i<6;i++)$('#cast-list').append(node('div',undefined,'cast-skeleton'));
+      return;
+    }
+    $('#cast-list').setAttribute('aria-busy','false');
     const manual=Array.isArray(data.manualEpisodes?.[String(value.episode.number)]);
     const single=data.singleRelease===true&&value.episode.number===1;
     const characters = perEpisode ? (single&&!manual?data.characters:castForEpisode(data, value.episode.number)) : data.characters;
     const appearances=data.automaticEpisodes?.[String(value.episode.number)];
     const source=appearances&&!manual?` · ${appearances.source||'Wiki'}`:'';
     $('#cast-status').textContent = perEpisode ? characters === null ? episodeMessages.get(episodeContext())||(value.title.catalog?(episodeRequest&&episodeKey===episodeContext()?'Загружаем состав серии…':'Состав серии пока неизвестен.'):'Состав серии пока неизвестен.') : single&&!manual?`Одноэпизодный релиз · персонажей: ${characters.length}`:`Серия ${value.episode.number} · ${manual?'отмечено вручную':'подтверждённые появления'}: ${characters.length}${source}` : `${['MyAnimeList','AniList','AniDB (архив animap)'].includes(data.source)?data.source+' · ':''}Весь релиз · ${characters.length}`;
-    $('#cast-show-all').hidden=!perEpisode||Boolean(characters?.length);
-    if(perEpisode&&characters===null&&episodeRequest&&episodeKey===episodeContext())for(let i=0;i<4;i++)$('#cast-list').append(node('div',undefined,'cast-skeleton'));
+    $('#cast-show-all').hidden=!perEpisode||Boolean(characters?.length)||Boolean(episodeRequest&&episodeKey===episodeContext());
+    if(perEpisode&&characters===null&&episodeRequest&&episodeKey===episodeContext()){$('#cast-list').setAttribute('aria-busy','true');for(let i=0;i<4;i++)$('#cast-list').append(node('div',undefined,'cast-skeleton'));}
     $('#retry-episode-cast').hidden=!perEpisode||!value.title.catalog||!episodeMessages.has(episodeContext());
     for (const character of [...(characters || [])].sort((a, b) => characterRole(a.role).rank - characterRole(b.role).rank)) {
       const personal = details.attach(character, { titleId: value.title.id, releaseId: data.id, characterId: character.id });
