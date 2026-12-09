@@ -6,7 +6,7 @@ export function onlinePlayback({$,node,active,video,persist,enter,refresh,status
  let current=null,frame=null,request,key='',serial=0,detach=()=>{},timer,bridgeOff=()=>{},bridgeId,bridgeReady=false;
  let time=null,duration=0,playing=false,userPaused=false,reported=false,ended=false,ready=false,restore=0,awaitingSeek=false,lastProgress=0,volume=1,muted=false,didPlay=false,alignments=0,mediaPrepared=false;
  let pausedByYoru=false,lastPlayIntent=0,mediaIdentity='',audioFixAt=0;
- let audioIntent=0,pendingAudio=null,wantedAudio=null;const failed=new Set(),badAudio=new Set();
+ let audioIntent=0,pendingAudio=null,wantedAudio=null,refreshAttempted=false;const failed=new Set(),badAudio=new Set();
  const allPlayers=()=>active()?.episode.onlinePlayers||[];
  const players=()=>allPlayers().filter(p=>!badAudio.has(p.id));
  const desktop=()=>Boolean(window.kadr?.bindPlayer&&window.kadr?.onPlayerState);
@@ -21,11 +21,12 @@ export function onlinePlayback({$,node,active,video,persist,enter,refresh,status
  function setPaused(paused){pausedByYoru=paused;if(!paused)lastPlayIntent=Date.now();userPaused=paused;playing=!paused;const value=active();if(value)value.session.paused=paused;if(!paused){didPlay=true;lastProgress=Date.now();}command({method:paused?'pause':'play'});}
  function attachChrome(){chrome?.attach({provider:true,captureClicks:ready,providerControls:()=>{pausedByYoru=false;lastPlayIntent=0;},state:()=>({time:awaitingSeek?restore:time??restore,duration,paused:userPaused,volume,muted,seeking:awaitingSeek,buffered:0}),play:()=>setPaused(false),pause:()=>setPaused(true),seek:seconds=>{restore=seconds;awaitingSeek=true;lastProgress=Date.now();command({method:'seek',seconds});},volume:value=>{volume=value;muted=false;active().session.volume=value;active().session.muted=false;command({method:'volume',volume:value});},mute:value=>{muted=value;active().session.muted=value;command({method:value?'mute':'unmute'});}});}
  function finish(){if(ended||!reported)return;ended=true;playing=false;userPaused=true;pausedByYoru=true;clearInterval(timer);onTime(time);command({method:'pause'});onEnded();}
- function recover(){
+ async function recover(){
   if(!current||ended)return;const old=current,value=active();failed.add(old.id);
-  const candidates=players().filter(p=>!failed.has(p.id)&&(desktop()||managedPlayer(p))&&p.audioType===old.audioType&&p.subtitles===old.subtitles&&(!old.quality||p.quality>=old.quality)&&(p.voice===old.voice||value.recovery.allowOtherRussian));
-  const priority=p=>p.voice===old.voice?-1:p.voice.toLowerCase().includes(value.recovery.voicePriority)?0:1;candidates.sort((a,b)=>priority(a)-priority(b));
-  if(value.recovery.autoSwitch&&candidates.length){select(candidates[0].id,true);status(`Переключаем плеер: ${candidates[0].voice} · с сохранённого момента.`);}
+  const candidates=players().filter(p=>!failed.has(p.id)&&(desktop()||managedPlayer(p))&&p.audioType===old.audioType&&p.subtitles===old.subtitles&&(p.voice===old.voice||value.recovery.allowOtherRussian));
+  const priority=p=>p.voice===old.voice?-1:p.voice.toLowerCase().includes(value.recovery.voicePriority)?0:1;candidates.sort((a,b)=>priority(a)-priority(b)||Number(b.quality>=old.quality)-Number(a.quality>=old.quality)||(b.quality||0)-(a.quality||0));
+  if(value.recovery.autoSwitch&&candidates.length){select(candidates[0].id,true);status('Другой источник…');}
+  else if(value.recovery.autoSwitch&&!refreshAttempted){refreshAttempted=true;clearInterval(timer);await load(true);if(active()!==value||current!==old)return;const replacement=players().find(p=>!failed.has(p.id)&&p.audioType===old.audioType&&p.subtitles===old.subtitles&&(p.voice===old.voice||value.recovery.allowOtherRussian));if(replacement){select(replacement.id,true);return;}setPaused(true);status('Источник недоступен.');$('#retry-online').hidden=false;}
   else{clearInterval(timer);setPaused(true);status('Плеер не отвечает. Позиция сохранена. Повтори подключение или выбери другой вариант.');$('#retry-online').hidden=false;}
  }
  function progress(seconds){
@@ -35,9 +36,9 @@ export function onlinePlayback({$,node,active,video,persist,enter,refresh,status
   $('#online-status').textContent='';
  }
  function select(id,recovering=false){
-  const player=players().find(p=>p.id===id);if(!player)return false;if(!recovering){failed.clear();audioIntent++;pendingAudio=null;wantedAudio=null;}
+  const player=players().find(p=>p.id===id);if(!player)return false;if(!recovering){refreshAttempted=false;failed.clear();audioIntent++;pendingAudio=null;wantedAudio=null;}
   const native=video();const checkpoint=native?.ended?0:(time??(native?.readyState>=1?native.currentTime:active()?.checkpoint))||0;
-  const paused=native?.ended?false:active().session.paused;enter();current=player;restore=checkpoint;awaitingSeek=checkpoint>0;time=null;duration=0;playing=false;userPaused=paused;pausedByYoru=paused;lastPlayIntent=0;reported=false;ended=false;ready=false;didPlay=false;alignments=0;mediaPrepared=false;mediaIdentity='';audioFixAt=0;lastProgress=Date.now();
+  const paused=recovering?false:native?.ended?false:active().session.paused;enter();current=player;restore=checkpoint;awaitingSeek=checkpoint>0;time=null;duration=0;playing=false;userPaused=paused;pausedByYoru=paused;lastPlayIntent=0;reported=false;ended=false;ready=false;didPlay=false;alignments=0;mediaPrepared=false;mediaIdentity='';audioFixAt=0;lastProgress=Date.now();
   const value=active();value.checkpoint=checkpoint;value.watching.audioMode=player.audioType==='original'?'original':'dub';value.external=player;volume=value.session.volume;muted=value.session.muted;
   preferred={titleId:value.title.id,voice:player.voice,player:player.player};try{localStorage.setItem('yoru.online-last.v1',JSON.stringify(preferred));}catch{}
   $('#watch-audio-mode').value=value.watching.audioMode;audioResolved(value.watching.audioMode);$('#online-status').hidden=false;$('#retry-online').hidden=true;
@@ -96,13 +97,14 @@ export function onlinePlayback({$,node,active,video,persist,enter,refresh,status
   selected.onload=()=>{if(frame!==selected)return;rawCommand({method:'get_time'});if(awaitingSeek)command({method:'seek',seconds:restore});command({method:userPaused?'pause':'play'});};selected.onerror=recover;
   timer=setInterval(()=>{
    if(frame!==selected||ended)return;if(!bridgeReady)rawCommand({method:'get_time'});
-   if(userPaused)return;const stalled=Date.now()-lastProgress;
+   if(userPaused&&ready)return;const stalled=Date.now()-lastProgress;
    if(reported&&didPlay&&duration>=30&&duration-time<=1.25&&duration>=time&&stalled>=8000){status('Конец серии завис. Открываем следующую доступную серию.');finish();return;}
    if(stalled>=value.recovery.timeoutSeconds*1000)recover();
   },1000);
   attachChrome();refresh();return true;
  }
  function availableMessage(values){return `Доступно: ${values.filter(p=>p.audioType==='dub').length} озвучек · ${values.filter(p=>p.audioType==='original').length} вариантов оригинала · ${values.filter(p=>p.subtitles).length} переводов с субтитрами.`;}
+ async function fallback(){const owner=active();if(!owner?.title.catalog)return false;await load(true);if(active()!==owner)return false;if(current)return true;const candidate=players().filter(p=>p.audioType===owner.watching.audioMode).sort((a,b)=>(b.quality||0)-(a.quality||0))[0];if(!candidate)return false;owner.session.paused=false;return select(candidate.id,true);}
  function chooseKnown(value,values){
   const old=preferred?.titleId===value.title.id?values.find(p=>p.voice===preferred.voice&&p.player===preferred.player):null;
   const candidate=old||values.find(p=>p.audioType===value.watching.audioMode);
@@ -116,7 +118,7 @@ export function onlinePlayback({$,node,active,video,persist,enter,refresh,status
   const next=`${value.title.id}:${value.episode.id}`;
   if(!force&&key===next&&(request||value.episode.onlinePlayers!==undefined)){if(!request&&!current)$('#online-status').textContent=availableMessage(players());return true;}
   request?.abort();request=new AbortController();key=next;const token=++serial,controller=request;
-  $('#online-status').hidden=false;$('#online-status').textContent='Подбираем плееры, японскую дорожку и переводы…';$('#retry-online').hidden=true;
+  $('#online-status').hidden=false;$('#online-status').textContent='Подбираем источники…';$('#retry-online').hidden=true;
   try{
    const result=await discoveryRequest({kind:'anime-options',provider:value.title.catalog.provider,releaseId:value.title.catalog.releaseId,number:value.episode.number},{signal:controller.signal});
    const owner=active();if(token!==serial||owner?.title.id!==value.title.id||owner?.episode.id!==value.episode.id)return;
@@ -149,5 +151,5 @@ export function onlinePlayback({$,node,active,video,persist,enter,refresh,status
   const replacement=players().find(p=>p.id===previous.id)||players().find(p=>p.voice===previous.voice&&p.player===previous.player&&p.audioType===previous.audioType&&p.subtitles===previous.subtitles);
   if(replacement)select(replacement.id);else status('Прежний плеер сейчас недоступен. Выбери другой вариант.');
  };
- return {players,current:()=>current,time:()=>reported?time:null,stop,select,load,chooseAudio,chooseSubtitles:()=>chooseAudio('original',true),play:()=>setPaused(false),pause:()=>setPaused(true),snapshot:()=>({time,duration,paused:userPaused}),useNative(){audioIntent++;pendingAudio=null;wantedAudio=null;preferred=null;try{localStorage.removeItem('yoru.online-last.v1');}catch{}},cancel(){request?.abort();serial++;audioIntent++;pendingAudio=null;wantedAudio=null;badAudio.clear();key='';stop();}};
+ return {players,current:()=>current,time:()=>reported?time:null,stop,select,load,fallback,chooseAudio,chooseSubtitles:()=>chooseAudio('original',true),play:()=>setPaused(false),pause:()=>setPaused(true),snapshot:()=>({time,duration,paused:userPaused}),useNative(){audioIntent++;pendingAudio=null;wantedAudio=null;preferred=null;try{localStorage.removeItem('yoru.online-last.v1');}catch{}},cancel(){request?.abort();serial++;audioIntent++;pendingAudio=null;wantedAudio=null;badAudio.clear();key='';stop();}};
 }
