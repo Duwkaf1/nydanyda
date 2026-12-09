@@ -652,7 +652,7 @@ $('#quality').onchange = event => { state.quality = Number(event.target.value); 
 window.addEventListener('beforeunload', () => recordProgress(true));
 window.addEventListener('offline', () => toast('Нет соединения. При недоступности всех источников просмотр приостановится.'));
 window.addEventListener('online', () => { toast('Соединение восстановлено.'); if (active && !plan?.current) startEpisode(active.title, active.episode, resumeAt); });
-viewing = viewingControls({ $, node, preferences, persist, savePreferences: storePreferences, toast, active: () => active, video: () => video, hls: () => hls, currentSource: () => plan?.current, restart: restartSource,online:()=>online });
+viewing = viewingControls({ onDialogue:(owner,counts)=>casts?.setDialogue(owner,counts), $, node, preferences, persist, savePreferences: storePreferences, toast, active: () => active, video: () => video, hls: () => hls, currentSource: () => plan?.current, restart: restartSource,online:()=>online });
 function refreshOnlineControls(){
  if(!active)return;for(const option of $('#watch-audio-mode').options)option.disabled=!(active.title.catalog&&option.value==='original')&&!active.episode.sources.some(source=>option.value==='original'?source.audioType==='original':source.audioType!=='original'&&source.language==='ru')&&!(online?.players()||[]).some(player=>player.audioType===option.value);
  viewing?.sources();viewing?.subtitles();
