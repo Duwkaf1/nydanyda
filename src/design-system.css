@@ -682,3 +682,20 @@ main > header { display:none!important; }
 body:not(.less-motion):not([data-profile="economy"]) .primary:not(:disabled),body:not(.less-motion):not([data-profile="economy"]) .quiet:not(:disabled),body:not(.less-motion):not([data-profile="economy"]) .icon-button:not(:disabled) { transition:background 160ms ease,color 160ms ease,border-color 160ms ease,transform 180ms cubic-bezier(.16,1,.3,1),box-shadow 180ms ease; }
 @media(max-width:650px){.page-heading { flex-direction:row;align-items:center; }.search-expand{--search-width: min(230px,60vw)}.catalog-search-expand{--search-width:min(360px,100%)}.player-more{gap:5px}.player-more>.player-drawer>summary{padding:7px 9px!important}}
 @media(prefers-reduced-motion:reduce){.search-expand,.search-field,.player-more>.player-drawer>summary,.yoru-controls{transition:none!important;animation:none!important}}
+
+/* A stable action row above expandable content. */
+.player-more.drawer-toolbar-ready { display:block; }
+.drawer-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:7px; padding:0 0 5px; }
+.drawer-toolbar .drawer-toggle { min-height:36px; border-radius:9px; gap:7px; padding:7px 12px; color:var(--muted); font-weight:550; }
+.drawer-toolbar .drawer-toggle svg { width:16px;height:16px; }
+.drawer-toolbar .drawer-toggle[aria-expanded="true"] { color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:var(--accent-soft); }
+.drawer-toolbar .drawer-toggle[aria-expanded="true"]::after { content:''; width:4px;height:4px;border-radius:50%;background:currentColor; }
+.player-more.drawer-toolbar-ready > .player-drawer { display:block; }
+.player-more.drawer-toolbar-ready > .player-drawer[hidden] { display:none!important; }
+.player-more.drawer-toolbar-ready > .player-drawer > summary { display:none!important; }
+.player-more.drawer-toolbar-ready > .player-drawer[open] { margin:10px 0 4px!important; padding:8px 0 0!important; }
+.cinema-mode .drawer-toggle[aria-controls="cast-panel"],.cinema-mode .drawer-toggle[aria-controls="discord-drawer"] { display:none; }
+#cast-list { max-height:min(65vh,650px); }
+#cast-context { font-weight:650; }
+#cast-list .cast-card:hover { border-color:color-mix(in srgb,var(--accent) 35%,transparent); }
+@media (max-width:650px){ .drawer-toolbar .drawer-toggle { padding:7px 10px; min-height:34px; } }
