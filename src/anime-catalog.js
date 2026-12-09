@@ -61,7 +61,7 @@ export function combineCatalogItems(items){
  const output=[],known=new Map();
  for(const item of items){
   const key=catalogKey(item),same=known.get(key);
-  if(same!==undefined){const old=output[same];output[same]={...old,...item,alternate:item.alternate||old.alternate};continue;}
+  if(same!==undefined){const old=output[same];if(catalogKey(old)===key)output[same]={...old,...item,alternate:item.alternate||old.alternate};else output[same]={...old,alternate:{...item,alternate:undefined}};continue;}
   const at=item.malId&&item.year?output.findIndex(old=>old.provider!==item.provider&&old.malId===item.malId&&old.year===item.year&&!old.alternate):-1;
   if(at<0){known.set(key,output.length);output.push(item);continue;}
   const old=output[at],preferred=old.provider==='anilibria'?old:item,alternate=preferred===old?item:old;
