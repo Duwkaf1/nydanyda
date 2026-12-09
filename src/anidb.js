@@ -2,8 +2,8 @@ import {automaticEpisodeCharacters,validEpisodeAppearances} from './episode-cast
 import { animeId } from './media-schema.js';
 import { anidbImage, castImage, validateCharacterPhoto } from './character-photos.js';
 export function characterRole(role) {
-  const known = { 'main character in': { label: 'Главный персонаж', rank: 0 }, 'secondary cast in': { label: 'Второстепенный персонаж', rank: 1 }, 'appears in': { label: 'Эпизодическая роль', rank: 2 } };
-  return Object.hasOwn(known, role) ? known[role] : { label: 'Персонаж', rank: 3 };
+  const known = { 'main character in': { label: 'Главный герой', group:'Главные герои', rank: 0 }, 'secondary cast in': { label: 'Второстепенный', group:'Второстепенные', rank: 1 }, 'appears in': { label: 'Эпизодическая роль', group:'Эпизодические роли', rank: 2 }, 'cameo appearance in': { label: 'Камео', group:'Эпизодические роли', rank: 2 } };
+  return Object.hasOwn(known, role) ? known[role] : { label: 'Роль не указана', group:'Другие персонажи', rank: 3 };
 }
 export function anidbReleaseId(value) {
   const text = String(value).trim();
