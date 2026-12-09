@@ -70,6 +70,7 @@ export async function requestAnimeAutomatic(data,{fetcher=globalThis.fetch,signa
    const verified=await resolveAnimeIdentity({year:raw.year,mal:{id:detail.data?.mal_id},name:{main:detail.data?.title,english:detail.data?.title_english}});
    if(!verified||verified.anidbId!==identity.anidbId||detail.data?.mal_id!==identity.malId)throw new Error('Другой релиз');
    const cast=await cached(`https://api.jikan.moe/v4/anime/${identity.malId}/characters`,{fetcher,signal:phase,ttl:86400000});
+   if(!Array.isArray(cast?.data)||!cast.data.some(entry=>Number.isSafeInteger(entry?.character?.mal_id)&&typeof entry.character.name==='string'&&entry.character.name.trim()))throw new Error('Jikan вернул пустой каст');
    return {id:identity.anidbId,fallback:{malId:identity.malId,title:detail.data.title,characters:cast.data}};
   }catch{total.throwIfAborted();}
   try{
