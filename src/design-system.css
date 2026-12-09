@@ -766,3 +766,7 @@ body[data-profile="quality"] #hero{box-shadow:none}
 #player-settings-dialog .advanced-player-field:first-child{display:grid}
 body:has(#quick-source:not(:disabled)):has(.source-select:not([hidden])) #player-settings-dialog .advanced-player-field:first-child{display:none}
 @media(max-width:650px){#hero{grid-template-columns:1fr}#hero .hero-art{display:none}#hero .hero-copy{padding:16px}.settings-card{padding:16px}.page-heading h1{font-size:24px}}
+
+/* Custom roundness remains a working preference, including the refined UI. */
+:root[data-theme="custom"] :is(.settings-card,#hero,#catalog-filters,.release-dialog,.catalog-poster){border-radius:var(--radius-card)}
+:root[data-theme="custom"] :is(.catalog-command-row .quiet,.catalog-command-row .catalog-sorts button,#catalog-switcher button,.genre-chip,#episode-list .episode-tile,.episode-navigation select,.episode-navigation input,#player-settings-dialog .viewing-options select,.empty .primary){border-radius:var(--radius-control)}
