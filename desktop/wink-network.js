@@ -14,12 +14,12 @@ export async function requestWink(data,{fetcher=globalThis.fetch,signal}={}){
  if(data.media!=='movie')throw new Error('Неизвестный каталог.');
  if(data.kind==='cinema-detail'){if(!winkSlug(data.id))throw new Error('Некорректный фильм.');return {item:parseWinkDetail(await get('/movies/'+data.id,options),data.id)};}
  if(data.kind!=='cinema-list'||typeof data.query!=='string'||data.query.length>100||!Number.isInteger(data.page)||data.page<1||data.page>1000)throw new Error('Некорректный поиск.');
- const query=data.query.trim();const path=query?'/search?query='+encodeURIComponent(query):data.order==='newest'?'/collections/novinki-filmov':'/movies';
+ const query=data.query.trim();const yearSuffix=query.match(/\s+(19\d{2}|20\d{2})$/);const needle=yearSuffix?query.slice(0,yearSuffix.index).trim():query;const path=query?'/search?query='+encodeURIComponent(needle||query):data.order==='newest'?'/collections/novinki-filmov':'/movies';
  const html=await get(path,options);const rows=parseWinkList(html);
  if(!rows.length&&!query)throw new Error('Wink не вернул фильмы.');
  const normalized=value=>String(value).normalize('NFKC').toLowerCase().replace(/ё/g,'е');
- const words=normalized(query).split(/\s+/).filter(Boolean);
- let items=rows.filter(x=>(!query||words.every(word=>normalized(x.title).includes(word)))&&(!data.yearFrom||Number(x.year)>=data.yearFrom)&&(!data.yearTo||Number(x.year)<=data.yearTo));
- if(data.order==='newest'&&!query)items.sort((a,b)=>Number(b.year)-Number(a.year));
+ const words=normalized(needle).split(/\s+/).filter(Boolean);
+ let items=rows.filter(x=>(!query||words.every(word=>normalized(x.title).includes(word)))&&(!yearSuffix||x.year===yearSuffix[1])&&(!data.yearFrom||Number(x.year)>=data.yearFrom)&&(!data.yearTo||Number(x.year)<=data.yearTo));
+ if(query){const exact=item=>Number(normalized(item.title)===normalized(needle));items.sort((a,b)=>exact(b)-exact(a)||Number(b.year)-Number(a.year));}else if(data.order==='newest')items.sort((a,b)=>Number(b.year)-Number(a.year));
  const offset=(data.page-1)*24;return {items:items.slice(offset,offset+24),hasMore:offset+24<items.length,total:items.length,provider:'wink',scope:'official-catalog'};
 }
