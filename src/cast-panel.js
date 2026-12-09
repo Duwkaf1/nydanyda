@@ -41,8 +41,8 @@ export function castPanel({ $, node, active, persist, toast }) {
     serial++; exportRows=[];exportTitle='';exportButton.disabled=true;const value = active(); if (!value) return;
     const perEpisode = $('#cast-scope').value === 'episode';
     $('#cast-view').value=$('#cast-scope').value;
-    $('#cast-context').textContent = `${value.title.title} · ${perEpisode?`Серия ${value.episode.number}`:$('#cast-season').selectedOptions[0]?.textContent || 'Весь релиз'}`;
-    $('#cast-settings-context').textContent = $('#cast-context').textContent;
+    $('#cast-context').textContent=perEpisode?`Серия ${value.episode.number}`:$('#cast-season').options.length>1?$('#cast-season').selectedOptions[0]?.textContent||'Весь сезон':'Весь сезон';
+    $('#cast-settings-context').textContent=value.title.title+' · '+$('#cast-context').textContent;
     $('#cast-season-label').hidden = $('#cast-season').options.length < 2;
     $('#anidb-open').disabled=!id()||id()>100000000;$('#anidb-id').value = id()&&id()<=100000000 ? anidbPage(id()) : ''; $('#cast-list').replaceChildren(); $('#cast-episode-editor').replaceChildren();
     const data = cache[id()]; const known = data && Array.isArray(data.characters) && Array.isArray(data.episodes);
@@ -69,7 +69,7 @@ export function castPanel({ $, node, active, persist, toast }) {
     const speechCast=episodeCast===null&&knownSpeech.size?data.characters.filter(c=>knownSpeech.has(c.id)):null;
     const seasonFallback=perEpisode&&episodeCast===null&&!speechCast;
     const characters=perEpisode?(episodeCast??speechCast??data.characters):data.characters;
-    exportTitle=seasonFallback?value.title.title+' · Весь сезон':speechCast?value.title.title+' · Серия '+value.episode.number+' (по субтитрам)':$('#cast-context').textContent;
+    exportTitle=seasonFallback?value.title.title+' · Весь сезон':speechCast?value.title.title+' · Серия '+value.episode.number+' (по субтитрам)':value.title.title+' · '+$('#cast-context').textContent;
     const episodeLoading=Boolean(episodeRequest&&episodeKey===episodeContext());
     $('#cast-status').textContent=seasonFallback?(episodeLoading?'Весь сезон · ищем состав серии…':'Весь сезон · состав серии неизвестен'):speechCast?'По субтитрам · '+characters.length:characters.length+' персонажей';
     $('#cast-show-all').hidden=true;
