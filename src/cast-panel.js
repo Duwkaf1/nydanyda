@@ -58,7 +58,7 @@ export function castPanel({ $, node, active, persist, toast }) {
     const characters = perEpisode ? (single&&!manual?data.characters:castForEpisode(data, value.episode.number)) : data.characters;
     const appearances=data.automaticEpisodes?.[String(value.episode.number)];
     const source=appearances&&!manual?` · ${appearances.source||'Black Clover Wiki'}`:'';
-    $('#cast-status').textContent = perEpisode ? characters === null ? episodeMessages.get(episodeContext())||(value.title.catalog?(episodeRequest&&episodeKey===episodeContext()?'Загружаем подтверждённые появления в этой серии…':'Нет подтверждённых данных по этой серии.'):'Для этой серии данные ещё не отмечены.') : single&&!manual?`Одноэпизодный релиз · персонажей: ${characters.length}`:`Серия ${value.episode.number} · ${manual?'отмечено вручную':'подтверждённые появления'}: ${characters.length}${source}` : `${['MyAnimeList','AniList'].includes(data.source)?data.source+' · ':''}Весь релиз · персонажей: ${characters.length} · имена и заметки можно менять`;
+    $('#cast-status').textContent = perEpisode ? characters === null ? episodeMessages.get(episodeContext())||(value.title.catalog?(episodeRequest&&episodeKey===episodeContext()?'Загружаем подтверждённые появления в этой серии…':'Нет подтверждённых данных по этой серии.'):'Для этой серии данные ещё не отмечены.') : single&&!manual?`Одноэпизодный релиз · персонажей: ${characters.length}`:`Серия ${value.episode.number} · ${manual?'отмечено вручную':'подтверждённые появления'}: ${characters.length}${source}` : `${['MyAnimeList','AniList','AniDB (архив animap)'].includes(data.source)?data.source+' · ':''}Весь релиз · персонажей: ${characters.length} · имена и заметки можно менять`;
     $('#cast-show-all').hidden=!perEpisode||Boolean(characters?.length);
     $('#retry-episode-cast').hidden=!perEpisode||!value.title.catalog||!episodeMessages.has(episodeContext());
     for (const character of [...(characters || [])].sort((a, b) => characterRole(a.role).rank - characterRole(b.role).rank)) {
@@ -122,10 +122,16 @@ export function castPanel({ $, node, active, persist, toast }) {
     if(!force&&((autoKey===key&&autoRequest)||cache[id()]?.characters?.length&&Date.now()-cache[id()].updatedAt<86400000))return;
     clearTimeout(retryTimer);if(autoKey!==key)rateRetries=0;autoRequest?.abort();autoRequest=new AbortController();autoKey=key;const token=++autoSequence;const titleId=value.title.id;autoMessages.delete(titleId);$('#retry-auto-cast').hidden=true;
     try{
-      let result=await discoveryRequest({kind:'anime-cast',provider:value.title.catalog.provider,releaseId:value.title.catalog.releaseId},{signal:autoRequest.signal});if(token!==autoSequence||active()?.title.id!==titleId||autoKey!==key||season()!==(value.episode.season||1))return;
+      const request={kind:'anime-cast',provider:value.title.catalog.provider,releaseId:value.title.catalog.releaseId};
+      let result;
+      try{result=await discoveryRequest(request,{signal:autoRequest.signal});}
+      catch(error){
+        if(autoRequest.signal.aborted)throw error;
+        try{result=await discoveryRequest({...request,castSource:'xml'},{signal:autoRequest.signal});}catch{throw error;}
+      }if(token!==autoSequence||active()?.title.id!==titleId||autoKey!==key||season()!==(value.episode.season||1))return;
       const current=active();if(mapping()?.anidbId&&mapping().anidbId!==result.id)throw new Error('Для этого сезона сохранена собственная страница AniDB. Автоматически её не меняем.');
-      const expectedId=result.id;let data;try{data=result.anilist?parseAniListCast(result.anilist,result.id):result.fallback?parseJikanCast(result.fallback,result.id):parseAniDBPage(result.html,result.id);}catch(error){
-       if(result.fallback||result.anilist)throw error;
+      const expectedId=result.id;let data;try{data=result.xml?{...parseAniDB(result.xml,result.id),source:'AniDB (архив animap)'}:result.anilist?parseAniListCast(result.anilist,result.id):result.fallback?parseJikanCast(result.fallback,result.id):parseAniDBPage(result.html,result.id);}catch(error){
+       if(result.fallback||result.anilist||result.xml)throw error;
        result=await discoveryRequest({kind:'anime-cast',provider:value.title.catalog.provider,releaseId:value.title.catalog.releaseId,castSource:'jikan'},{signal:autoRequest.signal});
        if(token!==autoSequence||active()?.title.id!==titleId||autoKey!==key||season()!==(value.episode.season||1))return;
        if(result.id!==expectedId)throw new Error('Резервный каталог вернул другой релиз.');
@@ -133,6 +139,25 @@ export function castPanel({ $, node, active, persist, toast }) {
       }// A configured AniDB HTTP client can provide gender and appearance lists directly.
       if(window.kadr?.fetchAniDB&&$('#anidb-client').value.trim()&&(!data.characters.some(c=>c.episodeNumbers?.length)||data.source)){
         try{const xml=await window.kadr.fetchAniDB({id:result.id,client:$('#anidb-client').value.trim(),version:Number($('#anidb-client-version').value)});const rich=parseAniDB(xml,result.id);if(rich.characters.length)data=rich;}catch{/* Keep the verified public catalog result. */}
+      }
+      if(!data.characters.some(c=>c.episodeNumbers?.length)&&!result.xml){
+        // Keep the first verified cast if the public archive is unavailable.
+        // Match explicit metadata by unique normalized name, without changing existing IDs.
+        try{
+          const archived=await discoveryRequest({...request,castSource:'xml'},{signal:autoRequest.signal});
+          if(archived.id===result.id&&archived.xml){
+            const rich=parseAniDB(archived.xml,result.id);
+            const keyFor=name=>String(name||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,' ').split(/\s+/).filter(Boolean).sort().join(' ');
+            const matches=new Map();
+            for(const c of rich.characters){const k=keyFor(c.name);matches.set(k,matches.has(k)?null:c);}
+            data.characters=data.characters.map(c=>{
+              const candidate=matches.get(keyFor(c.name));
+              if(!candidate)return c;
+              return {...c,...(c.gender==='unknown'&&candidate.gender!=='unknown'?{gender:candidate.gender}:{}),...(candidate.episodeNumbers?.length?{episodeNumbers:candidate.episodeNumbers}:{}),...(!c.imageUrl&&candidate.imageUrl?{imageUrl:candidate.imageUrl}:{})};
+            });
+            if(!data.episodes.length)data.episodes=rich.episodes;
+          }
+        }catch{/* Archive is optional and cannot erase the verified cast. */}
       }
       if(token!==autoSequence||active()?.title.id!==titleId||autoKey!==key||season()!==(value.episode.season||1))return;
       if(season()===1)current.title.anidbId=result.id;
