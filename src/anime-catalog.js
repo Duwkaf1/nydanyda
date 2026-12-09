@@ -5,6 +5,11 @@ import { validateLibrary } from './core.js';
 import { yummyItem, YUMMY_GENRES } from './yummy-catalog.js';
 import { CATALOG_AGES, catalogFilters } from './catalog-provider.js';
 
+// A provider's explicit publication fields are more reliable than planned totals.
+export function publishedAnime(raw,provider){
+ if(provider==='yummyani')return raw?.anime_status?.alias!=='announcement'&&raw?.episodes?.aired!==0&&raw?.episodes?.count!==0;
+ return raw?.fresh_at!==null&&raw?.episodes_total!==0&&(!Array.isArray(raw?.episodes)||raw.episodes.length>0)&&raw?.is_blocked_by_geo!==true&&raw?.is_blocked_by_copyrights!==true;
+}
 export const CATALOG_SOURCE_PREFIX = 'catalog:anilibria:';
 export function catalogItem(raw) {
   if (!Number.isSafeInteger(raw?.id) || raw.id < 1 || typeof raw.name?.main !== 'string' || !raw.name.main.trim()) return null;
@@ -89,12 +94,12 @@ export function createAnimeCatalog({ transport, now = Date.now } = {}) {
     list({query='',page=1,sort='popular',genres=[],age='',provider='anilibria',...options}={}){
       const filters=catalogFilters({genres,age});
       return load(`list:${provider}:${query.toLocaleLowerCase('ru')}:${page}:${sort}:${filters.genres.join(',')}:${age}`,{kind:'list',provider,query,page,sort,...filters},raw=>{
-      if(provider==='yummyani'){if(!Array.isArray(raw?.response)||raw.warnings?.length)throw new Error('Не удалось применить условия поиска Yummyani.');return {items:raw.response.slice(0,24).map(yummyItem).filter(item=>item&&item.episodes!==0&&filters.genres.every(id=>item.genreIds.includes(id))&&(!age||item.age===age)),total:null,hasMore:raw.response.length>=24};}
+      if(provider==='yummyani'){if(!Array.isArray(raw?.response)||raw.warnings?.length)throw new Error('Не удалось применить условия поиска Yummyani.');return {items:raw.response.slice(0,24).filter(raw=>publishedAnime(raw,'yummyani')).map(yummyItem).filter(item=>item&&item.episodes!==0&&filters.genres.every(id=>item.genreIds.includes(id))&&(!age||item.age===age)),total:null,hasMore:raw.response.length>=24};}
       if(!Array.isArray(raw?.data))throw new Error('Каталог вернул неизвестный ответ. Попробуй ещё раз.');
       const pagination=raw.meta?.pagination;
-      return {items:raw.data.slice(0,24).map(catalogItem).filter(item=>item&&item.episodes!==0&&!item.blocked),total:Number.isFinite(pagination?.total)?pagination.total:null,hasMore:Number.isInteger(pagination?.total_pages)&&page<pagination.total_pages};
+      return {items:raw.data.slice(0,24).filter(raw=>publishedAnime(raw,'anilibria')).map(catalogItem).filter(item=>item&&item.episodes!==0&&!item.blocked),total:Number.isFinite(pagination?.total)?pagination.total:null,hasMore:Number.isInteger(pagination?.total_pages)&&page<pagination.total_pages};
     },options);},
-    random(filters,options={}){return load(`random:${Math.random()}`,{...filters,kind:'random',provider:'yummyani',page:1},raw=>{if(!Array.isArray(raw?.response)||raw.warnings?.length)throw new Error('Не удалось подобрать аниме.');return raw.response.map(yummyItem).find(item=>item&&item.episodes!==0&&filters.genres.every(id=>item.genreIds.includes(id))&&(!filters.age||item.age===filters.age))||null;},{...options,fresh:true});},
+    random(filters,options={}){return load(`random:${Math.random()}`,{...filters,kind:'random',provider:'yummyani',page:1},raw=>{if(!Array.isArray(raw?.response)||raw.warnings?.length)throw new Error('Не удалось подобрать аниме.');return raw.response.filter(raw=>publishedAnime(raw,'yummyani')).map(yummyItem).find(item=>item&&item.episodes!==0&&filters.genres.every(id=>item.genreIds.includes(id))&&(!filters.age||item.age===filters.age))||null;},{...options,fresh:true});},
     episodes(releaseId,options={}){return load(`episodes:${releaseId}`,{kind:'anime-episodes',provider:'yummyani',releaseId},raw=>raw,options);},
     release(releaseId,{provider='anilibria',...options}={}){return load(`release:${provider}:${releaseId}`,{kind:'release',provider,releaseId},raw=>{const item=provider==='yummyani'?yummyItem(raw.response):catalogItem(raw);if(!item||item.id!==releaseId)throw new Error('Каталог вернул другую карточку. Попробуй открыть аниме ещё раз.');return {item,raw};},options);},
   };
