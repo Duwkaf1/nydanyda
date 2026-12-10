@@ -98,7 +98,7 @@ function storePreferences() {
 }
 const motionEnabled = () => !shouldReduceMotion(preferences, reducedMotion.matches);
 function reveal(element) {
-  if (motionEnabled()) element.animate([{ opacity: 0, transform: 'translateY(7px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 190, easing: 'ease-out' });
+  if (motionEnabled()&&element&&!element.hidden) { for(const animation of element.getAnimations())if(animation.id==='yoru-view')animation.cancel(); const quality=preferences.profile==='quality';const animation=element.animate([{ opacity: quality?.35:.7, transform: 'translateY('+(quality?9:4)+'px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration:quality?340:170, easing:'cubic-bezier(.16,1,.3,1)' });animation.id='yoru-view'; }
 }
 reducedMotion.addEventListener('change', applyPreferences);
 $('#view-title').tabIndex = -1;
@@ -292,8 +292,8 @@ function changeView(next, focus = true) {
     item.classList.toggle('active', selected);
     if (selected) item.setAttribute('aria-current', 'page'); else item.removeAttribute('aria-current');
   }
-  $('#content-kind').textContent=mediaKind==='anime'?'Аниме':mediaKind==='movie'?'Фильмы':'Сериалы';
-  $('#view-title').textContent = view==='catalog'&&mediaKind!=='anime'?(mediaKind==='movie'?'Фильмы':'Сериалы'):viewInfo[view][0]; $('#view-description').textContent = view==='catalog'&&mediaKind!=='anime'?'':viewInfo[view][1];
+  $('#content-kind').textContent=mediaKind==='anime'?'Аниме':mediaKind==='movie'?'Фильмы':mediaKind==='dorama'?'Дорамы':'Сериалы';
+  $('#view-title').textContent = view==='catalog'&&mediaKind!=='anime'?(mediaKind==='movie'?'Фильмы':mediaKind==='dorama'?'Дорамы':'Сериалы'):viewInfo[view][0]; $('#view-description').textContent = view==='catalog'&&mediaKind!=='anime'?'':viewInfo[view][1];
   const libraryVisible = ['library', 'favorites', 'history'].includes(view);
   $('#catalog-switcher').hidden=view!=='catalog';$('#cinema-view').hidden=view!=='catalog'||mediaKind==='anime';
   $('#catalog-view').hidden = view !== 'catalog'||mediaKind!=='anime'; $('#library-view').hidden = !libraryVisible; $('#search-label').hidden = !libraryVisible;
@@ -714,7 +714,7 @@ discovery = catalogView({ $, node, state, toast,
   onFavorite(title) { retainCatalogTitle(title); state.favorites = state.favorites.includes(title.id) ? state.favorites.filter(id => id !== title.id) : [...state.favorites, title.id]; persist(); updateOverview(); },
 });
 cinema=cinemaView({$,node,state,toast,onWatch(title,episode,time,quality){recordProgress(true);retainCatalogTitle(title);changeView('watch');startEpisode(title,episode,time,{quality,audioMode:'original'});},onFavorite(title){retainCatalogTitle(title);state.favorites=state.favorites.includes(title.id)?state.favorites.filter(id=>id!==title.id):[...state.favorites,title.id];persist();updateOverview();}});
-function setMediaKind(kind){mediaKind=kind;for(const tab of document.querySelectorAll('[data-media-kind]'))tab.setAttribute('aria-pressed',String(tab.dataset.mediaKind===kind));if(kind!=='anime')cinema?.setMedia(kind);}
+function setMediaKind(kind){mediaKind=kind;document.body.dataset.mediaKind=kind;for(const tab of document.querySelectorAll('[data-media-kind]'))tab.setAttribute('aria-pressed',String(tab.dataset.mediaKind===kind));if(kind!=='anime')cinema?.setMedia(kind);}
 for(const button of document.querySelectorAll('[data-media-kind]'))button.onclick=()=>{setMediaKind(button.dataset.mediaKind);changeView('catalog');};
 $('#probe-cinema').onclick=async()=>{const button=$('#probe-cinema');if(!window.kadr?.probeCinema){$('#cinema-network-results').textContent='Проверка доступна в Windows-приложении Yoru.';return;}button.disabled=true;$('#cinema-network-results').textContent='Проверяем соединение…';try{const result=await window.kadr.probeCinema();$('#cinema-network-results').replaceChildren(node('p',`Проверено в ${new Date(result.checkedAt).toLocaleTimeString('ru-RU')}`),...result.results.map(item=>node('p',`${CINEMA_SERVICES[item.service]?.name||({'cinemeta-movie':'Cinemeta · фильмы','cinemeta-series':'Cinemeta · сериалы',tvmaze:'TVmaze · карточка сериала',archive:'Internet Archive'})[item.service]}: ${item.status==='reachable'?(item.kind==='catalog'?`JSON карточек получен (${item.records})`:'страница доступна'):item.status==='restricted'?'доступ ограничен или нужен вход':'соединение не подтверждено'}${item.detail?' · '+item.detail:''}`)));}catch{$('#cinema-network-results').textContent='Не удалось завершить проверку. Попробуй позже.';}finally{button.disabled=false;}};
 document.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault();sources.close();for(const dialog of [$('#cinema-dialog'),$('#release-dialog')])if(dialog.open)dialog.close('search'); changeView('catalog'); (mediaKind==='anime'?discovery:cinema).focus(); } });
