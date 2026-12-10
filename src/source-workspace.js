@@ -6,13 +6,14 @@ export function sourceWorkspace(){
  function update(value){const wasOpen=current?.open;current=value;if(value.open&&!wasOpen)window.dispatchEvent(new Event('yoru-source-opened'));panel.hidden=!value.open;document.body.classList.toggle('source-open',!!value.open);if(!value.open){if(wasOpen)document.querySelector('#content').focus({preventScroll:true});return;}
   for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close('source');
   document.querySelector('#source-title').textContent=value.title;
-  document.querySelector('#source-status').textContent=value.error||(value.loading?'Загружаем страницу…':value.host);
+  const official=value.key==='cinema-wink';panel.dataset.official=String(official);const status=document.querySelector('#source-status');status.textContent=value.error||(value.loading?'Загрузка…':'');status.hidden=!status.textContent;
+  document.querySelector('.source-options').hidden=official;
   document.querySelector('#source-back').disabled=!value.canBack;document.querySelector('#source-forward').disabled=!value.canForward;
   const signature=JSON.stringify([value.loading,value.audio||[]]);
   if(signature!==audioSignature){audioSignature=signature;audio.replaceChildren();for(const [group,control]of (value.audio||[]).entries())for(const option of control.options){const element=document.createElement('option');element.value=group+':'+option.index;element.textContent=option.label;element.disabled=option.disabled;element.selected=option.selected;audio.append(element);}audio.disabled=!audio.options.length;
    if(!audio.options.length){const option=document.createElement('option');option.textContent=value.loading?'Загружаем варианты…':'Выбор внутри плеера источника';audio.append(option);}
   }
-  document.querySelector('#source-audio-hint').textContent=audio.disabled?'Если список пуст, открой настройки озвучки в самом плеере.':'Реальные варианты озвучки с текущей страницы.';
+  document.querySelector('#source-audio-hint').textContent=audio.disabled?'Озвучка выбирается в плеере.':'';
   document.querySelector('#source-search-row').hidden=value.key!=='cinema-lordfilm';measure();
  }
  bridge?.onSourceState?.(update);
