@@ -13,7 +13,7 @@ export function webPlayerURL(value) {
   const url = new URL(value);
   if(lordfilmPage(value))return cinemaWebURL(value);
   if(cinemaMirrorPage(value))return cinemaWebURL(value);
-  if(['www.youtube.com','www.kinopoisk.ru','rutube.ru','vkvideo.ru','archive.org'].includes(url.hostname))return cinemaWebURL(value);
+  if(['www.youtube.com','www.kinopoisk.ru','rutube.ru','vkvideo.ru','archive.org','wink.ru'].includes(url.hostname))return cinemaWebURL(value);
   if (url.protocol !== 'https:' || url.username || url.password || url.port || !PLAYER_HOSTS.includes(url.hostname)) throw new Error('Для страницы плеера поддерживаются HTTPS-ссылки Yummyani, AnimeJoy, Brogiro и указанный TroutCDN.');
   return url.href;
 }

@@ -2,8 +2,8 @@ import {automaticEpisodeCharacters,validEpisodeAppearances} from './episode-cast
 import { animeId } from './media-schema.js';
 import { anidbImage, castImage, validateCharacterPhoto } from './character-photos.js';
 export function characterRole(role) {
-  const known = { 'main character in': { label: 'Главный персонаж', rank: 0 }, 'secondary cast in': { label: 'Второстепенный персонаж', rank: 1 }, 'appears in': { label: 'Эпизодическая роль', rank: 2 } };
-  return Object.hasOwn(known, role) ? known[role] : { label: 'Персонаж', rank: 3 };
+  const known = { 'main character in': { label: 'Главный герой', group:'Главные герои', rank: 0 }, 'secondary cast in': { label: 'Второстепенный', group:'Второстепенные', rank: 1 }, 'appears in': { label: 'Эпизодическая роль', group:'Эпизодические роли', rank: 2 }, 'cameo appearance in': { label: 'Камео', group:'Эпизодические роли', rank: 2 } };
+  return Object.hasOwn(known, role) ? known[role] : { label: 'Роль не указана', group:'Другие персонажи', rank: 3 };
 }
 export function anidbReleaseId(value) {
   const text = String(value).trim();
@@ -27,12 +27,32 @@ export function parseAniDB(xml, expectedId, Parser = DOMParser) {
   if (root.tagName !== 'anime' || id !== expectedId) throw new Error('AniDB ID в XML не совпадает с выбранным сезоном.');
   const text = (element, selector) => element.querySelector(selector)?.textContent?.trim().slice(0, 200) || '';
   const characters = [...root.querySelectorAll(':scope > characters > character')].slice(0, 1000).map(character => ({
-    id: animeId(Number(character.getAttribute('id'))), name: text(character, ':scope > name'), role: (character.getAttribute('type') || '').slice(0, 100),
+    id: animeId(Number(character.getAttribute('id'))), name: text(character, ':scope > name'), gender: normalizeGender(text(character, ':scope > gender')), episodeNumbers: episodeNumbers(character.querySelector(':scope > episodes')?.textContent || ''), role: (character.getAttribute('type') || '').slice(0, 100),
     ...(anidbImage(text(character, ':scope > picture')) ? { imageUrl: anidbImage(text(character, ':scope > picture')) } : {}),
     actors: [...character.querySelectorAll(':scope > seiyuu')].slice(0, 20).map(actor => ({ name: actor.textContent.trim().slice(0, 160), id: Number(actor.getAttribute('id')) || null, ...(anidbImage(actor.getAttribute('picture')) ? { imageUrl: anidbImage(actor.getAttribute('picture')) } : {}) })),
   })).filter(character => character.name);
   const episodes = [...root.querySelectorAll(':scope > episodes > episode')].slice(0, 1000).map(episode => ({ id: Number(episode.getAttribute('id')) || null, number: text(episode, ':scope > epno'), title: text(episode, ':scope > title') }));
+  if (!characters.length) throw new Error('AniDB вернул пустой каст.');
   return { id, title: text(root, ':scope > titles > title[type="main"]') || text(root, ':scope > titles > title'), characters, episodes, updatedAt: Date.now() };
+}
+export function episodeNumbers(value) {
+  if(typeof value !== 'string'||value.length>10000)return [];
+  const result=new Set();
+  for(const part of value.trim().split(/[,;\s]+/)){
+    const match=/^(\d{1,5})(?:[-–](\d{1,5}))?$/.exec(part);
+    if(!match)continue;
+    const start=Number(match[1]),end=Number(match[2]||match[1]);
+    if(start<1||end<start||end-start>1000)continue;
+    for(let n=start;n<=end&&result.size<1000;n++)result.add(n);
+  }
+  return [...result].sort((a,b)=>a-b);
+}
+export function normalizeGender(value){
+  const gender=String(value||'').trim().toLowerCase();
+  return ['male','female','non-binary','other'].includes(gender)?gender:gender==='nonbinary'?'non-binary':'unknown';
+}
+export function genderLabel(value){
+  return ({male:'Мужской',female:'Женский','non-binary':'Небинарный',other:'Другой',unknown:'Не указан'})[normalizeGender(value)];
 }
 const CACHE_KEY = 'yoru.anidb.v1';
 export function readCastCache(storage = localStorage) {
@@ -48,7 +68,7 @@ export function readCastCache(storage = localStorage) {
       const characters = data.characters.map(character => {
         const { photo, imageUrl, ...rest } = character;
         const safePhoto = validateCharacterPhoto(photo); const safeImage = castImage(imageUrl);
-        return { ...rest, ...(safePhoto ? { photo: safePhoto } : {}), ...(safeImage ? { imageUrl: safeImage } : {}), actors: character.actors.map(actor => { const { imageUrl, ...rest } = actor; const image = anidbImage(imageUrl); return { ...rest, ...(image ? { imageUrl: image } : {}) }; }) };
+        return { ...rest, gender: normalizeGender(rest.gender), episodeNumbers: Array.isArray(rest.episodeNumbers)?rest.episodeNumbers.filter(n=>Number.isSafeInteger(n)&&n>0&&n<=99999).slice(0,1000):[], ...(safePhoto ? { photo: safePhoto } : {}), ...(safeImage ? { imageUrl: safeImage } : {}), actors: character.actors.map(actor => { const { imageUrl, ...rest } = actor; const image = anidbImage(imageUrl); return { ...rest, ...(image ? { imageUrl: image } : {}) }; }) };
       });
       result[data.id] = { ...data, characters, manualEpisodes,automaticEpisodes:validEpisodeAppearances(data.automaticEpisodes) };
     }
@@ -61,5 +81,9 @@ export function saveCastCache(cache, storage = localStorage) {
 }
 export function castForEpisode(data, number) {
   const ids = data?.manualEpisodes?.[String(number)];
-  return Array.isArray(ids) ? data.characters.filter(character => ids.includes(character.id)) : automaticEpisodeCharacters(data,number);
+  if(Array.isArray(ids))return data.characters.filter(character=>ids.includes(character.id));
+  const explicit=data?.characters?.filter(character=>character.episodeNumbers?.includes(Number(number)));
+  const automatic=automaticEpisodeCharacters(data,number);
+  if(automatic!==null)return data.characters.filter(character=>explicit?.includes(character)||automatic.includes(character));
+  return explicit?.length?explicit:null;
 }

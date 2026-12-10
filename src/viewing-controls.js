@@ -5,7 +5,7 @@ import { languageName, subtitleKind } from './media-labels.js';
 import { subtitleCredit } from './subtitle-credit.js';
 import { validateSubtitleSelection } from './watching.js';
 
-export function viewingControls({ $, node, preferences, persist, savePreferences, toast, active, video, hls, currentSource, restart, online = () => null }) {
+export function viewingControls({onDialogue=()=>{}, $, node, preferences, persist, savePreferences, toast, active, video, hls, currentSource, restart, online = () => null }) {
   let controller; let detach = () => {};
   const option = (value, text) => { const element = node('option', text); element.value = value; return element; };
   $('#open-player-settings').onclick = () => $('#player-settings-dialog').showModal();
@@ -52,7 +52,7 @@ export function viewingControls({ $, node, preferences, persist, savePreferences
   }
   function subtitles() {
     const external=online()?.current();const webTracks=(online()?.players()||[]).filter(p=>p.subtitles);
-    if(external){for(const selector of ['#subtitle-format','#subtitle-size','#subtitle-background','#subtitle-delay'])$(selector).disabled=true;$('#subtitle-selector').replaceChildren(...(external.subtitles?[]:[option('off','Перевод в плеере')]),...webTracks.map(p=>option(`online:${p.id}`,`${p.voice} · ${p.player}`)));if(!webTracks.length)$('#subtitle-selector').append(option('find-online-subs','Найти оригинал с субтитрами…'));$('#subtitle-selector').value=external.subtitles?`online:${external.id}`:'off';report(external.subtitles?`${external.voice} · оформление выбирается внутри плеера`:'Субтитры управляются выбранным плеером.');return;}
+    if(external){for(const selector of ['#subtitle-format','#subtitle-size','#subtitle-background','#subtitle-delay'])$(selector).disabled=true;$('#subtitle-selector').replaceChildren(...(external.subtitles?[]:[option('off','Перевод в плеере')]),...webTracks.map(p=>option(`online:${p.id}`,`${p.voice} · ${p.player}`)));if(!webTracks.length)$('#subtitle-selector').append(option('find-online-subs','Найти субтитры…'));$('#subtitle-selector').value=external.subtitles?`online:${external.id}`:'off';report('');return;}
     $('#subtitle-format').disabled=false;
     const choices = tracks(); const preferred = preferences.watching.subtitleVariant;
     const saved = preferences.watching.subtitleSelection; const value = active();
@@ -62,9 +62,9 @@ export function viewingControls({ $, node, preferences, persist, savePreferences
     for(const player of webTracks)$('#subtitle-selector').append(option(`online:${player.id}`,`${player.voice} · ${player.player}${player.quality?` · до ${player.quality}p`:""}`));
     if(value?.title.catalog&&!webTracks.length)$('#subtitle-selector').append(option('find-online-subs','Найти оригинал с субтитрами…'));
     $('#subtitle-selector').value = chosen?.id || 'off'; selectTrack();
-    if (!controller && active()?.episode.webPlayers?.length) report('Перевод сайта выбирается в плеере источника внутри Yoru.');
+    if (!controller && active()?.episode.webPlayers?.length) report('');
     else if (!choices.length && active()?.watching.audioMode === 'original') report(value?.title.catalog?'Выбери «Найти оригинал с субтитрами», чтобы проверить другие плееры.':'Нет подходящего перевода. Добавь его в параметрах просмотра.');
-    else if (!controller) report('Субтитры выключены.');
+    else if (!controller) report('');
   }
   const changeSource = async event => {
     const value = event.target.value;if(value.startsWith('online:')){online()?.select(value.slice(7));$('#player-settings-dialog').close();return;}
@@ -92,7 +92,7 @@ export function viewingControls({ $, node, preferences, persist, savePreferences
     preferences.watching.subtitleSelection = track && value ? validateSubtitleSelection({ titleId: value.title.id, episodeId: value.episode.id, trackId: track.id, sourceId: track.native || track.id.startsWith('hls:') ? currentSource()?.id || '' : '' }) : null;
   }
   function attach(element) {
-    controller?.dispose(); detach(); controller = new SubtitleController(element, report);
+    controller?.dispose(); detach(); const owner=active();controller = new SubtitleController(element, report,counts=>{if(active()===owner)onDialogue(owner,counts);});
     const update = () => subtitles(); element.textTracks.addEventListener('addtrack', update);
     detach = () => element.textTracks.removeEventListener('addtrack', update);
     sources(); subtitles();

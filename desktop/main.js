@@ -1,14 +1,16 @@
+import {winkPage,winkEpisodePage} from '../src/wink-catalog.js';
 import {embeddedSource} from './source-view.js';
 import {lordfilmPage,lordfilmCatalogURL} from '../src/lordfilm.js';
 import {cinemaMirrorPage} from '../src/cinema-mirrors.js';
 import {allowPlayerFullscreen} from './player-permissions.js';
 import {playerMedia} from './player-media.js';
 import {createPlayerProtection} from './player-protection.js';
-import { app, BrowserWindow, ipcMain, net, dialog, protocol } from 'electron';
+import { app, BrowserWindow, ipcMain, net, dialog, protocol, shell, clipboard, nativeImage, ClipboardItem } from 'electron';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { EXAMPLE_SITES } from '../src/core.js';
+import {castImage} from '../src/character-photos.js';
 import { anidbPage } from '../src/anidb.js';
 import { animeId, webPlayerURL } from '../src/media-schema.js';
 import { boundedText } from '../src/subtitles.js';
@@ -80,7 +82,23 @@ else {
     ipcMain.handle('cinema:open',async(event,data)=>{trusted(event);return openCinemaService(data,{openExternal:url=>openPlayerPage('cinema-'+new URL(url).hostname,url,new URL(url).hostname+' · Yoru'),openPlayer:({key,url,title,search})=>openPlayerPage(key,url,title,search)});});
     let cinemaProbe;
     ipcMain.handle('cinema:probe',async event=>{trusted(event);if(cinemaProbe)return cinemaProbe;cinemaProbe=probeCinema(net.fetch);try{return await cinemaProbe;}finally{cinemaProbe=null;}});
-    ipcMain.handle('player:open', (event, value) => { trusted(event);const lord=lordfilmPage(value);if(lord)return openPlayerPage('cinema-lordfilm',lord,'Lordfilm · Yoru');const mirror=cinemaMirrorPage(value);if(mirror)return openPlayerPage('cinema-'+new URL(mirror.url).hostname,mirror.url,`${new URL(mirror.url).hostname} · Yoru`);const external=externalCinemaLink(value);if(external)return openPlayerPage('cinema-'+new URL(external).hostname,external,new URL(external).hostname+' · Yoru'); const url = webPlayerURL(value); openPlayerPage(new URL(url).hostname, url, `${new URL(url).hostname} · Yoru`); });
+    ipcMain.handle('player:open', (event, value) => { trusted(event);const lord=lordfilmPage(value);if(lord)return openPlayerPage('cinema-lordfilm',lord,'Lordfilm · Yoru');const mirror=cinemaMirrorPage(value);if(mirror)return openPlayerPage('cinema-'+new URL(mirror.url).hostname,mirror.url,`${new URL(mirror.url).hostname} · Yoru`);const external=externalCinemaLink(value);if(external&&(winkPage(external)||winkEpisodePage(external)))return openPlayerPage('cinema-wink',external,'Wink');if(external)return openPlayerPage('cinema-'+new URL(external).hostname,external,new URL(external).hostname+' · Yoru'); const url = webPlayerURL(value); openPlayerPage(new URL(url).hostname, url, `${new URL(url).hostname} · Yoru`); });
+    ipcMain.handle('cast:portrait',async(event,value)=>{
+      trusted(event);const url=castImage(value);if(!url)return null;
+      try{
+        const response=await net.fetch(url,{credentials:'omit',redirect:'error',signal:AbortSignal.timeout(6000)});
+        if(!response.ok||!/^image\/(?:png|jpeg|webp)(?:;|$)/i.test(response.headers.get('content-type')||''))return null;
+        const reader=response.body.getReader(),chunks=[];let size=0;
+        try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>2*1024*1024){await reader.cancel();return null;}chunks.push(Buffer.from(value));}}finally{reader.releaseLock();}
+        const image=nativeImage.createFromBuffer(Buffer.concat(chunks));if(image.isEmpty())return null;
+        return image.resize({width:192}).toDataURL();
+      }catch{return null;}
+    });
+    ipcMain.handle('cast:clipboard',async(event,value)=>{
+      trusted(event);if(typeof value!=='string'||value.length>45*1024*1024||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(value))throw new Error('Некорректное изображение каста.');
+      const image=nativeImage.createFromDataURL(value);if(image.isEmpty())throw new Error('Не удалось создать изображение.');
+      await clipboard.write([new ClipboardItem({'image/png':new Blob([image.toPNG()],{type:'image/png'})})]);return true;
+    });
     ipcMain.handle('anidb:open', (event, data) => {
       trusted(event);
       const url = data?.wiki === true ? 'https://wiki.anidb.net/HTTP_API_Definition' : anidbPage(data?.id, data?.episodeId);

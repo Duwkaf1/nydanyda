@@ -1,3 +1,4 @@
+import {attributedDialogue} from './cast-dialogue.js';
 import { subtitleKind } from './media-labels.js';
 export const SUBTITLE_LIMIT = 2 * 1024 * 1024;
 function guardRendererDisposal(renderer) {
@@ -80,7 +81,7 @@ export function parseTextSubtitles(content, format) {
 }
 
 export class SubtitleController {
-  constructor(video, report) { this.video = video; this.report = report; this.serial = 0; this.native = video.addTextTrack('subtitles', 'Yoru'); this.native.mode = 'disabled'; }
+  constructor(video, report, onDialogue=()=>{}) { this.video = video; this.report = report; this.onDialogue=onDialogue; this.serial = 0; this.native = video.addTextTrack('subtitles', 'Yoru'); this.native.mode = 'disabled'; }
   clear() {
     this.serial++; this.request?.abort(); const renderer = this.renderer; this.renderer = null; renderer?.dispose();
     this.native.mode = 'hidden';
@@ -94,6 +95,7 @@ export class SubtitleController {
     try {
       const content = track.content ?? await boundedText(await fetch(track.url, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.any([this.request.signal, AbortSignal.timeout(10000)]) }));
       if (token !== this.serial) return;
+      this.onDialogue(attributedDialogue(content,track.format));
       if (['ass', 'ssa'].includes(track.format)) {
         if (!/\[Script Info\]/i.test(content) || !/\[Events\]/i.test(content)) throw new Error('В файле нет данных для показа перевода с оформлением.');
         const { default: SubtitlesOctopus } = await import('libass-wasm');

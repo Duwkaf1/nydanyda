@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('kadr', Object.freeze({
   onSourceState: callback => {const listener=(_event,value)=>callback(value);ipcRenderer.on('source-view:state',listener);return ()=>ipcRenderer.removeListener('source-view:state',listener);},
   probeCinema: () => ipcRenderer.invoke('cinema:probe'),
   openSource: id => ipcRenderer.invoke('source:open', id),
+  castPortrait: value => ipcRenderer.invoke('cast:portrait',value),
+  copyCastImage: value => ipcRenderer.invoke('cast:clipboard',value),
   openAniDB: data => ipcRenderer.invoke('anidb:open', data),
   fetchAniDB: data => ipcRenderer.invoke('anidb:fetch', data),
   openWebPlayer: url => ipcRenderer.invoke('player:open', url),
