@@ -1,4 +1,4 @@
-import {winkPage} from '../src/wink-catalog.js';
+import {winkPage,winkEpisodePage} from '../src/wink-catalog.js';
 import {embeddedSource} from './source-view.js';
 import {lordfilmPage,lordfilmCatalogURL} from '../src/lordfilm.js';
 import {cinemaMirrorPage} from '../src/cinema-mirrors.js';
@@ -79,10 +79,10 @@ else {
       if (typeof requestId === 'string') catalogRequests.get(requestId)?.abort();
     });
     ipcMain.handle('cinema:lordfilm',(event,media)=>{trusted(event);openPlayerPage('cinema-lordfilm',lordfilmCatalogURL(media),'Lordfilm · Yoru');return {opened:true,target:'yoru'};});
-    ipcMain.handle('cinema:open',async(event,data)=>{trusted(event);return openCinemaService(data,{openExternal:url=>winkPage(url)?shell.openExternal(url):openPlayerPage('cinema-'+new URL(url).hostname,url,new URL(url).hostname+' · Yoru'),openPlayer:({key,url,title,search})=>openPlayerPage(key,url,title,search)});});
+    ipcMain.handle('cinema:open',async(event,data)=>{trusted(event);return openCinemaService(data,{openExternal:url=>openPlayerPage('cinema-'+new URL(url).hostname,url,new URL(url).hostname+' · Yoru'),openPlayer:({key,url,title,search})=>openPlayerPage(key,url,title,search)});});
     let cinemaProbe;
     ipcMain.handle('cinema:probe',async event=>{trusted(event);if(cinemaProbe)return cinemaProbe;cinemaProbe=probeCinema(net.fetch);try{return await cinemaProbe;}finally{cinemaProbe=null;}});
-    ipcMain.handle('player:open', (event, value) => { trusted(event);const lord=lordfilmPage(value);if(lord)return openPlayerPage('cinema-lordfilm',lord,'Lordfilm · Yoru');const mirror=cinemaMirrorPage(value);if(mirror)return openPlayerPage('cinema-'+new URL(mirror.url).hostname,mirror.url,`${new URL(mirror.url).hostname} · Yoru`);const external=externalCinemaLink(value);if(external&&winkPage(external))return shell.openExternal(external);if(external)return openPlayerPage('cinema-'+new URL(external).hostname,external,new URL(external).hostname+' · Yoru'); const url = webPlayerURL(value); openPlayerPage(new URL(url).hostname, url, `${new URL(url).hostname} · Yoru`); });
+    ipcMain.handle('player:open', (event, value) => { trusted(event);const lord=lordfilmPage(value);if(lord)return openPlayerPage('cinema-lordfilm',lord,'Lordfilm · Yoru');const mirror=cinemaMirrorPage(value);if(mirror)return openPlayerPage('cinema-'+new URL(mirror.url).hostname,mirror.url,`${new URL(mirror.url).hostname} · Yoru`);const external=externalCinemaLink(value);if(external&&(winkPage(external)||winkEpisodePage(external)))return openPlayerPage('cinema-wink',external,'Wink');if(external)return openPlayerPage('cinema-'+new URL(external).hostname,external,new URL(external).hostname+' · Yoru'); const url = webPlayerURL(value); openPlayerPage(new URL(url).hostname, url, `${new URL(url).hostname} · Yoru`); });
     ipcMain.handle('cast:portrait',async(event,value)=>{
       trusted(event);const url=castImage(value);if(!url)return null;
       try{
