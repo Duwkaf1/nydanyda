@@ -1,3 +1,4 @@
+import {openFilmId} from './open-film.js';
 import {winkSlug,winkPage,winkEpisodePage} from './wink-catalog.js';
 import {lordfilmCatalogURL,lordfilmPage} from './lordfilm.js';
 import {CINEMA_MIRRORS,cinemaMirrorURL,cinemaMirrorPage} from './cinema-mirrors.js';
@@ -16,7 +17,8 @@ export function cinemaServiceURL(service,item,episode){
 }
 export function cinemaDiscovery(value){
  if(value===undefined)return undefined;
- if(!value||value.provider==='archive'&&value.media!=='movie'||value.provider==='tvmaze'&&value.media!=='series'||!['movie','series'].includes(value.media)||!['cinemeta','tvmaze','archive','wink'].includes(value.provider)||typeof value.id!=='string'||value.id.length>180||!value.id)throw new Error('Некорректная карточка кино.');
+ if(!value||['archive','openfilm'].includes(value.provider)&&value.media!=='movie'||value.provider==='tvmaze'&&value.media!=='series'||!['movie','series'].includes(value.media)||!['cinemeta','tvmaze','archive','wink','openfilm'].includes(value.provider)||typeof value.id!=='string'||value.id.length>180||!value.id)throw new Error('Некорректная карточка кино.');
+ if(value.provider==='openfilm'&&!openFilmId(value.id))throw new Error('Неизвестный открытый фильм.');
  if(value.provider==='wink'&&!winkSlug(value.id))throw new Error('Некорректный фильм Wink.');
  if(value.provider==='cinemeta'&&!/^tt\d{7,10}$/.test(value.id)||value.provider==='tvmaze'&&!/^\d{1,9}$/.test(value.id)||value.provider==='archive'&&!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,179}$/.test(value.id))throw new Error('Некорректный идентификатор кино.');
  return {media:value.media,provider:value.provider,id:value.id};
