@@ -9,7 +9,8 @@ const rows=[
 const entries=new Map(rows.map(([slug,title,year,duration,version,hash,file,language,description,original1080])=>{
  const sourceId=slug,id='movie:openfilm:'+slug,license='https://creativecommons.org/licenses/by/'+version+'/',officialUrl='https://commons.wikimedia.org/wiki/File:'+file;
  const posterUrl=host+'thumb/'+hash+'/'+file+'/800px--'+file+'.jpg';
- const item={id,sourceId,provider:'openfilm',media:'movie',title,year:String(year),description,posterUrl,genres:[],episodes:[],rating:null,imdbId:null,license,officialUrl,duration,language};
+ const recommendedQuality=['big-buck-bunny','tears-of-steel'].includes(slug)?720:1080;
+ const item={recommendedQuality,id,sourceId,provider:'openfilm',media:'movie',title,year:String(year),description,posterUrl,genres:[],episodes:[],rating:null,imdbId:null,license,officialUrl,duration,language};
  const sources=[1080,720].map(quality=>({id:'openfilm:'+slug+':'+quality,quality,language,audioType:'original',voice:'Blender Foundation',label:'Оригинальная дорожка',url:quality===1080&&original1080?host+hash+'/'+file:host+'transcoded/'+hash+'/'+file+'/'+file+'.'+quality+'p.vp9.webm'}));
  return [slug,{item,title:{id,title,posterUrl,discovery:{provider:'openfilm',media:'movie',id:slug},episodes:[{id:'openfilm:'+slug,number:1,sources}]}}];
 }));
