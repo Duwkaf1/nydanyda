@@ -66,7 +66,7 @@ export async function requestAnimeAutomatic(data,{fetcher=globalThis.fetch,signa
    return {id:identity.anidbId,malId:identity.malId,xml,archive:true};
   };
   if(data.castSource==='xml'){if(directIdentity)throw new Error('Нет AniDB ID.');return archive();}
-  const url=`https://anidb.net/anime/${identity.anidbId}`;const old=entries.get(url);if(!directIdentity&&!['jikan','anilist'].includes(data.castSource)&&old&&Date.now()-old.time<86400000)return {id:identity.anidbId,html:old.value};
+  const url=`https://anidb.net/anime/${identity.anidbId}`;const old=entries.get(url);if(!directIdentity&&!['jikan','anilist'].includes(data.castSource)&&old&&Date.now()-old.time<86400000)return {id:identity.anidbId,malId:identity.malId,html:old.value};
   try{
    if(directIdentity||['jikan','anilist'].includes(data.castSource))throw new Error('Выбран резервный каталог');
    if(Date.now()<aniDBUnavailableUntil)throw new Error('AniDB временно недоступен');
@@ -76,7 +76,7 @@ export async function requestAnimeAutomatic(data,{fetcher=globalThis.fetch,signa
     total.throwIfAborted();lastAniDB=Date.now();return cached(url,{fetcher,signal:AbortSignal.any([total,AbortSignal.timeout(5000)]),html:true,ttl:86400000});
    });aniDBQueue=task;
    const html=await task;if(!/id=["']characterlist["']/.test(html)){const bad=entries.get(url);if(bad){used-=bad.size;entries.delete(url);}const error=new Error('AniDB не вернул персонажей');error.status=429;throw error;}
-   return {id:identity.anidbId,html};
+   return {id:identity.anidbId,malId:identity.malId,html};
   }catch(error){total.throwIfAborted();if(error.status===429||error.status===403)aniDBUnavailableUntil=Date.now()+60000;}
   if(!directIdentity&&!['jikan','anilist'].includes(data.castSource)){try{return await archive();}catch{total.throwIfAborted();}}
   try{
