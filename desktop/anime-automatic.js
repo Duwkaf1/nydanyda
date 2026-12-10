@@ -48,12 +48,12 @@ export async function requestAnimeAutomatic(data,{fetcher=globalThis.fetch,signa
  const verifyDirect=title=>Object.values(title||{}).some(name=>name&&directNames.has(normalized(name)));
  if(data.kind==='anime-episode-cast'){
   if(!identity)throw new Error('Не удалось подтвердить релиз для списка появлений.');
-  if(identity.episodeCount===1&&data.number===1)return {id:identity.anidbId,number:1,singleRelease:true};
+  if(identity.episodeCount===1&&data.number===1&&Number(yummy?.episodes_total??raw.episodes_total??raw.episodes?.length??0)===1)return {id:identity.anidbId,number:1,singleRelease:true};
   const source=episodeSource(identity.malId,data.number);if(!source)return {id:identity.anidbId,number:data.number,supported:false,message:'У подключённых каталогов нет подтверждённых появлений по сериям для этого релиза.'};
-  const sourceURL=source.url;const url=new URL('/api.php',source.origin);for(const [key,value]of Object.entries({action:'parse',page:`Episode ${source.absolute}`,prop:'text',format:'json',formatversion:2}))url.searchParams.set(key,String(value));
+  const sourceURL=source.url;const url=new URL('/api.php',source.origin);for(const [key,value]of Object.entries({action:'parse',page:source.page,prop:'text',format:'json',formatversion:2}))url.searchParams.set(key,String(value));
   const raw=await cached(url.href,{fetcher,signal:AbortSignal.any([total,AbortSignal.timeout(8000)]),ttl:86400000});
   const title=raw.parse?.title?.replaceAll('_',' ').trim();const html=typeof raw.parse?.text==='string'?raw.parse.text:raw.parse?.text?.['*'];
-  if(title!==`Episode ${source.absolute}`||typeof html!=='string')throw new Error('Источник не подтвердил номер серии.');
+  if(title!==source.page||typeof html!=='string')throw new Error('Источник не подтвердил номер серии.');
   return {id:identity.anidbId,malId:identity.malId,number:data.number,sourceURL,html};
  }
  if(data.kind==='anime-cast'){
