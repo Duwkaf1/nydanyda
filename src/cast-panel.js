@@ -137,7 +137,7 @@ export function castPanel({ $, node, active, persist, toast }) {
   async function ensureAutomatic(force=false){
     const value=active();if(!value?.title.catalog){clearTimeout(retryTimer);autoRequest?.abort();autoSequence++;autoRequest=null;episodeRequest?.abort();episodeSequence++;episodeRequest=null;return;}const key=`${value.title.id}:${season()}`;
     if(season()!==(value.episode.season||1))return;
-    if(!force&&((autoKey===key&&autoRequest)||cache[id()]?.characters?.length&&cache[id()].castSchema===4&&Date.now()-cache[id()].updatedAt<86400000))return;
+    if(!force&&((autoKey===key&&autoRequest)||cache[id()]?.characters?.length&&cache[id()].castSchema===4&&Date.now()-cache[id()].updatedAt<(cache[id()].characters.length<=2?300000:86400000)))return;
     clearTimeout(retryTimer);if(autoKey!==key)rateRetries=0;autoRequest?.abort();const controller=new AbortController();autoRequest=controller;autoKey=key;const token=++autoSequence;const titleId=value.title.id;autoMessages.delete(titleId);$('#retry-auto-cast').hidden=true;render();
     try{
       const request={kind:'anime-cast',provider:value.title.catalog.provider,releaseId:value.title.catalog.releaseId};
@@ -165,7 +165,7 @@ export function castPanel({ $, node, active, persist, toast }) {
       save(mergeCastPhotos(data,prior));persist();autoMessages.delete(titleId);render();ensureEpisode();
       // A one-character AniDB response is not a complete cast. Fetch a separate, exact-release catalogue.
       if(data.characters.length<=8&&!result.fallback&&!result.anilist&&stillCurrent()){
-        try{const supplement=await discoveryRequest({...request,castSource:'jikan'},{signal:controller.signal});
+        try{let supplement;try{supplement=await discoveryRequest({...request,castSource:'anilist'},{signal:controller.signal});}catch(error){if(controller.signal.aborted)throw error;supplement=await discoveryRequest({...request,castSource:'jikan'},{signal:controller.signal});}
           if(stillCurrent()&&supplement.id===result.id){const extra=supplement.anilist?parseAniListCast(supplement.anilist,result.id):parseJikanCast(supplement.fallback,result.id);extra.malId=supplement.malId||supplement.anilist?.malId||supplement.fallback?.malId;
             const latest=cache[result.id];const combined=combineVerifiedCasts(latest,extra);save(combined);data=combined;render();}
         }catch{/* An unavailable secondary source must not erase the existing cast. */}
@@ -202,7 +202,7 @@ export function castPanel({ $, node, active, persist, toast }) {
       }
       if(stillCurrent())ensureEpisode();
     }catch(error){if(token===autoSequence&&!controller.signal.aborted&&active()?.title.id===titleId){autoMessages.set(titleId,(error.message||'Не удалось загрузить персонажей.').replace(/^Error invoking remote method '[^']+': (?:Error: )?/,''));render();if(/подождать перед следующей/.test(error.message)&&rateRetries++<1)retryTimer=setTimeout(()=>{if(active()?.title.id===titleId)ensureAutomatic(true);},5100);}}
-    finally{if(token===autoSequence)autoRequest=null;}
+    finally{if(token===autoSequence){autoRequest=null;render();}}
   }
   $('#retry-auto-cast').onclick=()=>ensureAutomatic(true);
   $('#cast-show-all').onclick=()=>{$('#cast-scope').value='season';render();};
