@@ -1,14 +1,17 @@
 const SOURCES=Object.freeze({
   34572:{origin:'https://blackclover.fandom.com',offset:0,count:170,label:'Black Clover Wiki'},
-  59027:{origin:'https://spy-x-family.fandom.com',offset:37,count:13,label:'Spy x Family Wiki'}
+  59027:{origin:'https://spy-x-family.fandom.com',offset:37,count:13,label:'Spy x Family Wiki'},
+  59342:{origin:'https://hell-teacher-nube.fandom.com',offset:0,count:13,label:'Jigoku Sensei Nube Wiki',format:'nube2025'},
+  61608:{origin:'https://hell-teacher-nube.fandom.com',offset:13,count:13,label:'Jigoku Sensei Nube Wiki',format:'nube2025'}
 });
 export function episodeSource(malId,number){
  const source=SOURCES[malId];
  if(!source||!Number.isInteger(number)||number<1||number>source.count)return null;
  const absolute=number+source.offset;
- return {...source,absolute,url:source.origin+'/wiki/Episode_'+absolute};
+ const page=source.format==='nube2025'?'Episode '+String(absolute).padStart(2,'0')+' (2025 anime)':'Episode '+absolute;
+ return {...source,absolute,page,url:source.origin+'/wiki/'+page.replaceAll(' ','_')};
 }
-const nameKey=value=>String(value||'').normalize('NFKC').toLocaleLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}\s]/gu,' ').split(/\s+/).filter(Boolean).sort().join(' ');
+export const nameKey=value=>String(value||'').normalize('NFKC').toLocaleLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}\s]/gu,' ').split(/\s+/).filter(Boolean).sort().join(' ');
 export function episodeReference(number,malId=34572){const source=episodeSource(malId,number);if(!source)throw new Error('Неизвестная серия.');return source.url;}
 export function parseEpisodeAppearances(raw,number,Parser=DOMParser){
  const source=episodeSource(raw?.malId,number);const wikiOrigin=source?.origin;
