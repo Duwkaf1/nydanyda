@@ -11,7 +11,7 @@ export function episodeSource(malId,number){
  const page=source.format==='nube2025'?'Episode '+String(absolute).padStart(2,'0')+' (2025 anime)':'Episode '+absolute;
  return {...source,absolute,page,url:source.origin+'/wiki/'+page.replaceAll(' ','_')};
 }
-export const nameKey=value=>String(value||'').normalize('NFKC').toLocaleLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}\s]/gu,' ').split(/\s+/).filter(Boolean).sort().join(' ');
+export const nameKey=value=>String(value||'').normalize('NFC').toLocaleLowerCase().replace(/[ōūāēī]/g,c=>({ō:'ou',ū:'uu',ā:'aa',ē:'ee',ī:'ii'})[c]).replace(/ё/g,'е').replace(/[^\p{L}\p{N}\s]/gu,' ').split(/\s+/).filter(Boolean).sort().join(' ');
 export function episodeReference(number,malId=34572){const source=episodeSource(malId,number);if(!source)throw new Error('Неизвестная серия.');return source.url;}
 export function parseEpisodeAppearances(raw,number,Parser=DOMParser){
  const source=episodeSource(raw?.malId,number);const wikiOrigin=source?.origin;
@@ -44,4 +44,12 @@ export function validEpisodeAppearances(value){
   if(names.length)result[key]={...entry,names};
  }
  return result;
+}
+
+// Keep confirmed names even when the general cast catalogue has no character card.
+export function unmatchedEpisodeNames(data,number){
+ const entry=data?.automaticEpisodes?.[String(number)];
+ if(automaticEpisodeCharacters(data,number)===null)return [];
+ const known=new Set(data.characters.flatMap(c=>[c.name,...(c.aliases||[])]).map(nameKey));
+ return entry.names.filter(c=>![c.name,...(c.aliases||[])].some(n=>known.has(nameKey(n))));
 }
