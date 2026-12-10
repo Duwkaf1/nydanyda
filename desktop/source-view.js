@@ -14,7 +14,7 @@ export function embeddedSource({window,ipcMain,trusted}){
   const url=new URL(data.url);if(url.protocol!=='https:'||url.username||url.password||url.port)throw new Error('Недопустимый адрес источника.');
   if(view&&key===data.key&&view.webContents.getURL()===url.href){notify();return;}
   close();key=data.key;title=data.title;origin=url.origin;error='';pendingSearch=key==='cinema-lordfilm'&&typeof data.search==='string'?data.search.slice(0,100):'';
-  view=new WebContentsView({webPreferences:{partition:`player-${key}`,sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true,allowRunningInsecureContent:false}});
+  view=new WebContentsView({webPreferences:{partition:key==='cinema-wink'?'persist:yoru-official-wink':`player-${key}`,sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true,allowRunningInsecureContent:false}});
   const current=view,contents=current.webContents;
   window.contentView.addChildView(current);place();allowPlayerFullscreen(window,{contents});
   if(!downloadSessions.has(contents.session)){contents.session.on('will-download',event=>event.preventDefault());downloadSessions.add(contents.session);}
