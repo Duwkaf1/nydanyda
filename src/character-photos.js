@@ -64,3 +64,26 @@ export function mergeCastPhotos(incoming, previous) {
     return {...character,...(photos.get(character.id)?{photo:photos.get(character.id)}:{}),...((!character.gender||character.gender==='unknown')&&old?.gender?{gender:old.gender}:{}),...(!character.episodeNumbers?.length&&old?.episodeNumbers?.length?{episodeNumbers:old.episodeNumbers}:{})};
   }) };
 }
+
+// Only combine independently verified casts for the same release. Keep the existing IDs
+// so notes, manual appearances and custom portraits are not lost on source changes.
+const castNameKey=name=>String(name||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,' ').split(/\s+/).filter(Boolean).sort().join(' ');
+export function combineVerifiedCasts(primary, supplemental){
+ if(!supplemental||primary.id!==supplemental.id||primary.malId&&supplemental.malId&&primary.malId!==supplemental.malId)return primary;
+ const characters=primary.characters.map(c=>({...c}));
+ const keys=c=>new Set([c.name,...(c.aliases||[])].map(castNameKey).filter(Boolean));
+ for(const c of supplemental.characters){
+  const names=keys(c);const exact=characters.find(old=>old.id===c.id);
+  const candidates=characters.filter(old=>[...keys(old)].some(key=>names.has(key)));
+  const old=exact||(candidates.length===1?candidates[0]:null);
+  if(old){
+   old.aliases=[...new Set([...(old.aliases||[]),c.name,...(c.aliases||[])])].filter(n=>n!==old.name).slice(0,16);
+   if(!old.imageUrl&&c.imageUrl)old.imageUrl=c.imageUrl;
+   if(!old.photo&&c.photo)old.photo=c.photo;
+   if((!old.gender||old.gender==='unknown')&&c.gender)old.gender=c.gender;
+   if(!old.actors?.length&&c.actors?.length)old.actors=c.actors;
+   old.episodeNumbers=[...new Set([...(old.episodeNumbers||[]),...(c.episodeNumbers||[])])].sort((a,b)=>a-b);
+  }else if(!candidates.length&&characters.length<500){characters.push({...c});}
+ }
+ return {...primary,characters,episodes:primary.episodes?.length?primary.episodes:supplemental.episodes||[],castSources:[...new Set([...(primary.castSources||[]),primary.source,...(supplemental.castSources||[]),supplemental.source].filter(Boolean))]};
+}
