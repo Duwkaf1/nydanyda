@@ -60,13 +60,13 @@ for(const engine of ['standard','videojs']){
 
 test('cast includes main and secondary characters first and keeps their notes after reload',async({page})=>{
   await seed(page,title([source('dub')]));await page.route(`${origin}/**`,fulfill);await open(page);await expect(page.locator('#playback-status')).toContainText('воспроизведение');await page.locator('video').evaluate(v=>v.pause());
-  await page.locator('#cast-panel > summary').click();await page.locator('#open-cast-settings').click();await page.locator('#anidb-id').fill('https://anidb.net/anime/123');await page.locator('#bind-anidb').click();
+  await page.locator('.drawer-toggle[aria-controls="cast-panel"]').click();await page.locator('#open-player-settings').click();await page.locator('#player-cast-settings').click();await page.locator('#anidb-id').fill('https://anidb.net/anime/123');await page.locator('#bind-anidb').click();
   const xml='<anime id="123"><titles><title type="main">Сезон два</title></titles><characters><character id="2" type="secondary cast in"><name>Второстепенная героиня</name></character><character id="3" type="appears in"><name>Гость</name></character><character id="1" type="main character in"><name>Главная героиня</name></character></characters><episodes/></anime>';
   await page.locator('#anidb-xml').setInputFiles({name:'cast.xml',mimeType:'application/xml',buffer:Buffer.from(xml)});await page.locator('#done-cast-settings').click();
   await expect(page.locator('.cast-card h3')).toHaveText(['Главная героиня','Второстепенная героиня','Гость']);
   await expect(page.locator('.character-role')).toHaveText(['Главный персонаж','Второстепенный персонаж','Эпизодическая роль']);
   await page.locator('.character-note').nth(1).fill('Запомнить этого персонажа');await page.locator('.character-note').nth(1).blur();
-  await page.reload(); await legacyLibrary(page);await page.getByRole('button',{name:'Смотреть: Проверка восстановления',exact:true}).click();await page.locator('#cast-panel > summary').click();
+  await page.reload(); await legacyLibrary(page);await page.getByRole('button',{name:'Смотреть: Проверка восстановления',exact:true}).click();await page.locator('.drawer-toggle[aria-controls="cast-panel"]').click();
   await expect(page.locator('.cast-card h3').nth(1)).toHaveText('Второстепенная героиня');await expect(page.locator('.character-note').nth(1)).toHaveValue('Запомнить этого персонажа');
 });
 
@@ -76,10 +76,10 @@ test('different anime keep independent season, episode and timing after restarti
   await page.route(`${origin}/**`,fulfill);await open(page);await expect(page.locator('#playback-status')).toContainText('воспроизведение');await page.locator('#next-button').click();await expect(page.locator('#playback-status')).toContainText('воспроизведение');
   await page.locator('video').evaluate(v=>{v.pause();v.currentTime=2.75;});
   await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('kadr.playback.v1')).progress.recovery.time)).toBe(2.75);
-  await page.getByRole('button',{name:'Смотреть: Другое аниме',exact:true}).click();await expect(page.locator('#playback-status')).toContainText('воспроизведение');await page.locator('video').evaluate(v=>{v.pause();v.currentTime=1;});
+  await legacyLibrary(page);await page.getByRole('button',{name:'Смотреть: Другое аниме',exact:true}).click();await expect(page.locator('#playback-status')).toContainText('воспроизведение');await page.locator('video').evaluate(v=>{v.pause();v.currentTime=1;});
   await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('kadr.playback.v1')).progress.second.time)).toBe(1);
   await page.reload(); await legacyLibrary(page);await page.getByRole('button',{name:'Смотреть: Проверка восстановления',exact:true}).click();await expect(page.locator('#playback-status')).toContainText('воспроизведение');await page.locator('video').evaluate(v=>v.pause());
   await expect(page.locator('#playing-title')).toContainText('Сезон 2 · Серия 7');expect(await page.locator('video').evaluate(v=>v.currentTime)).toBeGreaterThanOrEqual(2.75);
-  await page.getByRole('button',{name:'Смотреть: Другое аниме',exact:true}).click();await expect(page.locator('#playback-status')).toContainText('воспроизведение');await page.locator('video').evaluate(v=>v.pause());
+  await legacyLibrary(page);await page.getByRole('button',{name:'Смотреть: Другое аниме',exact:true}).click();await expect(page.locator('#playback-status')).toContainText('воспроизведение');await page.locator('video').evaluate(v=>v.pause());
   await expect(page.locator('#playing-title')).toHaveText('Другое аниме · Серия 1');expect(await page.locator('video').evaluate(v=>v.currentTime)).toBeGreaterThanOrEqual(1);
 });
