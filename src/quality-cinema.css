@@ -83,3 +83,9 @@ body:not([data-profile="quality"]) .catalog-poster-action{transform:none}
 @media(max-width:540px){#catalog-switcher.media-switcher{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}#catalog-switcher button{font-size:12px;padding:8px 5px}.catalog-grid{gap:16px 10px}.catalog-caption h3{font-size:12px}.catalog-caption p{font-size:12px}.cinema-detail-actions{grid-template-columns:1fr}.source-toolbar h2{flex-basis:100%}.source-toolbar{padding:8px}.source-nav button{min-width:30px;width:30px;min-height:32px}.source-toolbar #source-close{min-height:32px}.release-description{font-size:13px;padding:10px}}
 @media(prefers-reduced-motion:reduce){body[data-profile="quality"] :is(.nav,.brand-icon svg,.catalog-card,.catalog-poster,.catalog-poster-action,.theme-choice,dialog,.episode-tile){animation:none!important;transition:none!important;transform:none!important}}
 .less-motion :is(.nav,.brand-icon svg,.catalog-card,.catalog-poster,.catalog-poster-action,.theme-choice,dialog,.episode-tile){animation:none!important;transition:none!important;transform:none!important}
+
+/* Movie loading surface never hides the play affordance; touch/keyboard retains it. */
+#cinema-grid .catalog-poster-action{z-index:2}
+#cinema-grid .catalog-poster img{z-index:0}
+.catalog-poster-action svg{flex-shrink:0}
+@media(max-width:540px){.catalog-poster-action{padding:24px 8px 8px;font-size:12px}.catalog-poster-action svg{width:15px;height:15px}}
