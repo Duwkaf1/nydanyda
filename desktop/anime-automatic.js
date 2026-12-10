@@ -24,7 +24,7 @@ async function cached(url,{fetcher,signal,html=false,ttl=120000,accept}){
 }
 export async function requestAnimeAutomatic(data,{fetcher=globalThis.fetch,signal}={}){
  if(!data||!['anime-options','anime-cast','anime-episodes','anime-episode-cast'].includes(data.kind)||data.provider!==undefined&&!['anilibria','yummyani'].includes(data.provider)||!Number.isSafeInteger(data.releaseId)||data.releaseId<1||['anime-options','anime-episode-cast'].includes(data.kind)&&(!Number.isFinite(data.number)||data.number<0||data.number>100000))throw new Error('Не удалось определить выбранное аниме и серию.');
- if(data.castSource!==undefined&&(data.kind!=='anime-cast'||!['jikan','xml'].includes(data.castSource)))throw new Error('Неизвестный каталог персонажей.');
+ if(data.castSource!==undefined&&(data.kind!=='anime-cast'||!['jikan','xml','anilist'].includes(data.castSource)))throw new Error('Неизвестный каталог персонажей.');
  const total=signal?AbortSignal.any([signal,AbortSignal.timeout(data.kind==='anime-cast'?35000:18000)]):AbortSignal.timeout(data.kind==='anime-cast'?35000:18000);
  let raw,yummy;
  if(data.provider==='yummyani'){
@@ -66,9 +66,9 @@ export async function requestAnimeAutomatic(data,{fetcher=globalThis.fetch,signa
    return {id:identity.anidbId,malId:identity.malId,xml,archive:true};
   };
   if(data.castSource==='xml'){if(directIdentity)throw new Error('Нет AniDB ID.');return archive();}
-  const url=`https://anidb.net/anime/${identity.anidbId}`;const old=entries.get(url);if(!directIdentity&&data.castSource!=='jikan'&&old&&Date.now()-old.time<86400000)return {id:identity.anidbId,html:old.value};
+  const url=`https://anidb.net/anime/${identity.anidbId}`;const old=entries.get(url);if(!directIdentity&&!['jikan','anilist'].includes(data.castSource)&&old&&Date.now()-old.time<86400000)return {id:identity.anidbId,html:old.value};
   try{
-   if(directIdentity||data.castSource==='jikan')throw new Error('Выбран резервный каталог');
+   if(directIdentity||['jikan','anilist'].includes(data.castSource))throw new Error('Выбран резервный каталог');
    if(Date.now()<aniDBUnavailableUntil)throw new Error('AniDB временно недоступен');
    const task=aniDBQueue.catch(()=>{}).then(async()=>{
     total.throwIfAborted();if(Date.now()<aniDBUnavailableUntil)throw new Error('AniDB временно недоступен');const cachedPage=entries.get(url);if(cachedPage&&Date.now()-cachedPage.time<86400000)return cachedPage.value;
@@ -78,8 +78,9 @@ export async function requestAnimeAutomatic(data,{fetcher=globalThis.fetch,signa
    const html=await task;if(!/id=["']characterlist["']/.test(html)){const bad=entries.get(url);if(bad){used-=bad.size;entries.delete(url);}const error=new Error('AniDB не вернул персонажей');error.status=429;throw error;}
    return {id:identity.anidbId,html};
   }catch(error){total.throwIfAborted();if(error.status===429||error.status===403)aniDBUnavailableUntil=Date.now()+60000;}
-  if(!directIdentity&&data.castSource!=='jikan'){try{return await archive();}catch{total.throwIfAborted();}}
+  if(!directIdentity&&!['jikan','anilist'].includes(data.castSource)){try{return await archive();}catch{total.throwIfAborted();}}
   try{
+   if(data.castSource==='anilist')throw new Error('Выбран AniList');
    const phase=AbortSignal.any([total,AbortSignal.timeout(8000)]);
    const detail=await cached(`https://api.jikan.moe/v4/anime/${identity.malId}/full`,{fetcher,signal:phase,ttl:86400000});
    const verified=await resolveAnimeIdentity({year:raw.year,mal:{id:detail.data?.mal_id},name:{main:detail.data?.title,english:detail.data?.title_english}});
