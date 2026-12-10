@@ -8,7 +8,7 @@ import { mergeCastPhotos, validateCharacterPhoto, combineVerifiedCasts } from '.
 import { characterPhotoPicker } from './character-photo-picker.js';
 import { icon } from './icons.js';
 import { characterDetailsEditor } from './character-details-editor.js';
-import {parseEpisodeAppearances,episodeSource} from './episode-cast.js';
+import {parseEpisodeAppearances,episodeSource,unmatchedEpisodeNames} from './episode-cast.js';
 export function castPanel({ $, node, active, persist, toast }) {
   let exportRows=[];let exportTitle='';let exporting=false;const dialogueByEpisode=new Map();const dialogueKey=v=>v.title.id+':'+v.episode.id;
   const exportButton=$('#copy-cast-image');
@@ -64,14 +64,15 @@ export function castPanel({ $, node, active, persist, toast }) {
     const manual=Array.isArray(data.manualEpisodes?.[String(value.episode.number)]);
     const single=data.singleRelease===true&&value.episode.number===1;
     const resolvedCast=perEpisode?(single&&!manual?data.characters:castForEpisode(data,value.episode.number)):null;
-    const episodeCast=!manual&&resolvedCast?.length===0?null:resolvedCast;
+    const unmatched=perEpisode&&!manual&&!single?unmatchedEpisodeNames(data,value.episode.number):[];
+    const episodeCast=!manual&&resolvedCast?.length===0&&!unmatched.length?null:resolvedCast;
     const knownSpeech=perEpisode?characterDialogue(data.characters,dialogueByEpisode.get(dialogueKey(value))||new Map()):new Map();
     const speechCast=episodeCast===null&&knownSpeech.size?data.characters.filter(c=>knownSpeech.has(c.id)):null;
     const seasonFallback=perEpisode&&episodeCast===null&&!speechCast;
     const characters=perEpisode?(episodeCast??speechCast??data.characters):data.characters;
     exportTitle=seasonFallback?value.title.title+' · Весь сезон':speechCast?value.title.title+' · Серия '+value.episode.number+' (по субтитрам)':value.title.title+' · '+$('#cast-context').textContent;
     const episodeLoading=Boolean(episodeRequest&&episodeKey===episodeContext());
-    $('#cast-status').textContent=seasonFallback?(episodeLoading?'Весь сезон · ищем состав серии…':'Известные персонажи сезона · состав серии не подтверждён'):speechCast?'По субтитрам · '+characters.length:perEpisode&&!manual&&!single&&!data.automaticEpisodes?.[String(value.episode.number)]?'Известные появления · '+characters.length:characters.length+' персонажей';
+    $('#cast-status').textContent=seasonFallback?(episodeLoading?'Весь сезон · ищем состав серии…':'Известные персонажи сезона · состав серии не подтверждён'):speechCast?'По субтитрам · '+characters.length:perEpisode&&!manual&&!single&&!data.automaticEpisodes?.[String(value.episode.number)]?'Известные появления · '+characters.length:(characters.length+unmatched.length)+' персонажей';
     $('#cast-show-all').hidden=!perEpisode||seasonFallback||characters.length===data.characters.length;
     $('#retry-episode-cast').hidden=!perEpisode||!value.title.catalog||!episodeMessages.has(episodeContext());
     if(seasonFallback&&episodeLoading)$('#cast-list').setAttribute('aria-busy','true');
@@ -104,6 +105,7 @@ export function castPanel({ $, node, active, persist, toast }) {
       card.append(portrait, body);
       $('#cast-list').append(card);
     }
+    if(unmatched.length){$('#cast-list').append(node('h3','Другие появления в серии','cast-group-heading'));for(const appearance of unmatched){const card=node('article',undefined,'cast-card');const portrait=node('div',undefined,'character-portrait');portrait.append(node('span','Фото не найдено','character-photo-fallback'));const body=node('div',undefined,'character-body');body.append(node('h3',appearance.name),node('p','Роль не указана','character-role'));card.append(portrait,body);$('#cast-list').append(card);exportRows.push({name:appearance.name,gender:'Не указан',role:'Роль не указана'});}}
     exportButton.disabled=exporting||!exportRows.length;
     const marked = data.manualEpisodes?.[String(value.episode.number)] || castForEpisode(data,value.episode.number)?.map(c=>c.id) || [];
     for (const character of data.characters) {
