@@ -64,7 +64,7 @@ test('cast includes main and secondary characters first and keeps their notes af
   const xml='<anime id="123"><titles><title type="main">Сезон два</title></titles><characters><character id="2" type="secondary cast in"><name>Второстепенная героиня</name></character><character id="3" type="appears in"><name>Гость</name></character><character id="1" type="main character in"><name>Главная героиня</name></character></characters><episodes/></anime>';
   await page.locator('#anidb-xml').setInputFiles({name:'cast.xml',mimeType:'application/xml',buffer:Buffer.from(xml)});await page.locator('#done-cast-settings').click();
   await expect(page.locator('.cast-card h3')).toHaveText(['Главная героиня','Второстепенная героиня','Гость']);
-  await expect(page.locator('.character-role')).toHaveText(['Главный персонаж','Второстепенный персонаж','Эпизодическая роль']);
+  await expect(page.locator('.character-role')).toHaveText(['Главный герой','Второстепенный','Эпизодическая роль']);
   await page.locator('.character-note').nth(1).fill('Запомнить этого персонажа');await page.locator('.character-note').nth(1).blur();
   await page.reload(); await legacyLibrary(page);await page.getByRole('button',{name:'Смотреть: Проверка восстановления',exact:true}).click();await page.locator('.drawer-toggle[aria-controls="cast-panel"]').click();
   await expect(page.locator('.cast-card h3').nth(1)).toHaveText('Второстепенная героиня');await expect(page.locator('.character-note').nth(1)).toHaveValue('Запомнить этого персонажа');
