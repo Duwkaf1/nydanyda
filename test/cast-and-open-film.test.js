@@ -12,7 +12,7 @@ test('a sparse exact-release cast expands, preserves original ID, photo and know
 });
 test('open films are curated, complete, filterable and support the native quality and original audio modes',()=>{
  const args={kind:'cinema-list',provider:'openfilm',media:'movie',query:'',page:1};const rows=openFilmRequest(args).items;
- assert.equal(rows.length,4);assert.equal(openFilmRequest({...args,query:'spring'}).items.length,1);assert.equal(openFilmRequest({...args,query:'not available'}).items.length,0);
+ assert.equal(rows.length,5);assert.equal(openFilmRequest({...args,query:'spring'}).items.length,1);assert.equal(openFilmRequest({...args,query:'not available'}).items.length,0);
  assert.equal(openFilmId('../video'),false);
  for(const row of rows){assert.match(row.license,/^https:\/\/creativecommons.org\/licenses\/by\/(3|4)\.0\/$/);assert.match(row.officialUrl,/^https:\/\/commons.wikimedia.org\/wiki\/File:/);assert.ok(matchesCinema(row,{yearFrom:2026,minImdb:0,minTomatoes:0}));const saved=validateLibrary([openFilmVideo(row.sourceId)])[0];assert.equal(saved.id,row.id);for(const quality of [720,1080]){const source=rankSources(saved.episodes[0].sources,quality,{audioMode:'original',originalLanguage:row.language})[0];assert.ok(source);assert.equal(new URL(source.url).hostname,'upload.wikimedia.org');assert.match(source.url,/\.webm$/);}}
  assert.throws(()=>openFilmRequest({kind:'cinema-detail',provider:'openfilm',media:'movie',id:'unknown'}));
