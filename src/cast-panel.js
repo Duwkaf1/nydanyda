@@ -62,7 +62,7 @@ export function castPanel({ $, node, active, persist, toast }) {
     }
     $('#cast-list').setAttribute('aria-busy','false');
     const manual=Array.isArray(data.manualEpisodes?.[String(value.episode.number)]);
-    const single=data.singleRelease===true&&value.episode.number===1;
+    const single=data.singleRelease===true&&value.episode.number===1&&value.title.episodes.length===1;
     const resolvedCast=perEpisode?(single&&!manual?data.characters:castForEpisode(data,value.episode.number)):null;
     const unmatched=perEpisode&&!manual&&!single?unmatchedEpisodeNames(data,value.episode.number):[];
     const episodeCast=!manual&&resolvedCast?.length===0&&!unmatched.length?null:resolvedCast;
@@ -123,7 +123,7 @@ export function castPanel({ $, node, active, persist, toast }) {
   async function ensureEpisode(force=false){
     const value=active(),data=cache[id()];const key=episodeContext();
     if(!value?.title.catalog||!data||season()!==(value.episode.season||1))return;
-    if(!force&&(data.singleRelease||(data.characters.some(c=>c.episodeNumbers?.includes(value.episode.number))&&!episodeSource(data.malId,value.episode.number))||data.automaticEpisodes?.[String(value.episode.number)]&&Date.now()-data.automaticEpisodes[String(value.episode.number)].updatedAt<86400000||episodeKey===key&&(episodeRequest||episodeMessages.has(key))))return;
+    if(!force&&(data.singleRelease&&value.title.episodes.length===1||(data.characters.some(c=>c.episodeNumbers?.includes(value.episode.number))&&!episodeSource(data.malId,value.episode.number))||data.automaticEpisodes?.[String(value.episode.number)]&&Date.now()-data.automaticEpisodes[String(value.episode.number)].updatedAt<86400000||episodeKey===key&&(episodeRequest||episodeMessages.has(key))))return;
     episodeRequest?.abort();const controller=new AbortController();episodeRequest=controller;episodeKey=key;const token=++episodeSequence;episodeMessages.delete(key);render();
     try{
       const result=await discoveryRequest({kind:'anime-episode-cast',provider:value.title.catalog.provider,releaseId:value.title.catalog.releaseId,number:value.episode.number},{signal:controller.signal});
