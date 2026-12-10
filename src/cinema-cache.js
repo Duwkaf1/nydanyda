@@ -2,9 +2,9 @@ import {winkItem} from './wink-catalog.js';
 import {cinemaItem,cinemaContentAllowed} from './cinema-provider.js';
 import {cinemaRatings} from './cinema-filters.js';
 const name='yoru.cinema-cache.v2';
-const key=args=>JSON.stringify([args.media,args.provider,args.query,args.genre,args.yearFrom||0,args.yearTo||0,args.minImdb||0,args.minTomatoes||0,args.order||'popular']);
+const key=args=>JSON.stringify([args.media,args.provider,args.collection||'',args.query,args.genre,args.yearFrom||0,args.yearTo||0,args.minImdb||0,args.minTomatoes||0,args.order||'popular']);
 function restore(item){
- if(item?.provider==='wink'){const safe=winkItem({'@type':'Movie',url:item.officialUrl,name:item.title,dateCreated:item.year,image:item.posterUrl,aggregateRating:{ratingValue:item.rating},genre:item.genres});return safe?.id===item.id?safe:null;}
+ if(item?.provider==='wink'){const safe=winkItem({'@type':item.media==='series'?'TVSeries':'Movie',url:item.officialUrl,name:item.title,dateCreated:item.year,image:item.posterUrl,aggregateRating:{ratingValue:item.rating},genre:item.genres});return safe?.id===item.id?safe:null;}
  if(!item||!['cinemeta','tvmaze'].includes(item.provider)||!['movie','series'].includes(item.media))return null;
  const raw=item.provider==='cinemeta'?{id:item.sourceId,type:item.media,name:item.title,releaseInfo:item.year,poster:item.posterUrl,genres:item.genres,originalLanguage:item.originalLanguage,country:item.country,imdbRating:item.rating}: {id:Number(item.sourceId),name:item.title,type:item.contentType,language:item.originalLanguage,network:{country:{code:item.country}},premiered:item.year,image:{original:item.posterUrl},genres:item.genres,rating:{average:item.rating},externals:{imdb:item.imdbId}};
  const safe=cinemaItem(raw,item.provider,item.media);if(!safe||safe.id!==item.id||!cinemaContentAllowed(safe))return null;safe.ratings=cinemaRatings(item);if(item.imdbId&&item.alternatePosterUrl){const meta=cinemaItem({id:item.imdbId,name:item.title,type:item.media,poster:item.alternatePosterUrl},'cinemeta',item.media);if(meta?.posterUrl)safe.alternatePosterUrl=meta.posterUrl;}return safe;
