@@ -8,7 +8,7 @@ import { mergeCastPhotos, validateCharacterPhoto, combineVerifiedCasts } from '.
 import { characterPhotoPicker } from './character-photo-picker.js';
 import { icon } from './icons.js';
 import { characterDetailsEditor } from './character-details-editor.js';
-import {parseEpisodeAppearances} from './episode-cast.js';
+import {parseEpisodeAppearances,episodeSource} from './episode-cast.js';
 export function castPanel({ $, node, active, persist, toast }) {
   let exportRows=[];let exportTitle='';let exporting=false;const dialogueByEpisode=new Map();const dialogueKey=v=>v.title.id+':'+v.episode.id;
   const exportButton=$('#copy-cast-image');
@@ -71,7 +71,7 @@ export function castPanel({ $, node, active, persist, toast }) {
     const characters=perEpisode?(episodeCast??speechCast??data.characters):data.characters;
     exportTitle=seasonFallback?value.title.title+' · Весь сезон':speechCast?value.title.title+' · Серия '+value.episode.number+' (по субтитрам)':value.title.title+' · '+$('#cast-context').textContent;
     const episodeLoading=Boolean(episodeRequest&&episodeKey===episodeContext());
-    $('#cast-status').textContent=seasonFallback?(episodeLoading?'Весь сезон · ищем состав серии…':'Известные персонажи сезона · состав серии не подтверждён'):speechCast?'По субтитрам · '+characters.length:characters.length+' персонажей';
+    $('#cast-status').textContent=seasonFallback?(episodeLoading?'Весь сезон · ищем состав серии…':'Известные персонажи сезона · состав серии не подтверждён'):speechCast?'По субтитрам · '+characters.length:perEpisode&&!manual&&!single&&!data.automaticEpisodes?.[String(value.episode.number)]?'Известные появления · '+characters.length:characters.length+' персонажей';
     $('#cast-show-all').hidden=!perEpisode||seasonFallback||characters.length===data.characters.length;
     $('#retry-episode-cast').hidden=!perEpisode||!value.title.catalog||!episodeMessages.has(episodeContext());
     if(seasonFallback&&episodeLoading)$('#cast-list').setAttribute('aria-busy','true');
@@ -121,7 +121,7 @@ export function castPanel({ $, node, active, persist, toast }) {
   async function ensureEpisode(force=false){
     const value=active(),data=cache[id()];const key=episodeContext();
     if(!value?.title.catalog||!data||season()!==(value.episode.season||1))return;
-    if(!force&&(data.singleRelease||data.characters.some(c=>c.episodeNumbers?.includes(value.episode.number))||data.automaticEpisodes?.[String(value.episode.number)]&&Date.now()-data.automaticEpisodes[String(value.episode.number)].updatedAt<86400000||episodeKey===key&&(episodeRequest||episodeMessages.has(key))))return;
+    if(!force&&(data.singleRelease||(data.characters.some(c=>c.episodeNumbers?.includes(value.episode.number))&&!episodeSource(data.malId,value.episode.number))||data.automaticEpisodes?.[String(value.episode.number)]&&Date.now()-data.automaticEpisodes[String(value.episode.number)].updatedAt<86400000||episodeKey===key&&(episodeRequest||episodeMessages.has(key))))return;
     episodeRequest?.abort();const controller=new AbortController();episodeRequest=controller;episodeKey=key;const token=++episodeSequence;episodeMessages.delete(key);render();
     try{
       const result=await discoveryRequest({kind:'anime-episode-cast',provider:value.title.catalog.provider,releaseId:value.title.catalog.releaseId,number:value.episode.number},{signal:controller.signal});
